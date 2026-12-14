@@ -1,0 +1,46 @@
+{
+  "name": "@kreezalid/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TypeScript client for the Kreezalid Front, Admin and Partners APIs.",
+  "license": "MIT",
+  "homepage": "https://developers.kreezalid.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kreezalid/kreezalid-sdk-js.git"
+  },
+  "keywords": [
+    "kreezalid",
+    "marketplace",
+    "sdk",
+    "api-client",
+    "headless-commerce"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./front": {
+      "types": "./dist/front.d.ts",
+      "default": "./dist/front.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'test/**/*.test.ts'"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "6.0.3"
+  }
+}
