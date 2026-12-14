@@ -798,13 +798,7 @@ export interface PublicUser {
 
 /** What the listing owes before it can go online, on a marketplace that sells publications. Until it is paid, the listing stays a draft (or waits for its moderator). The seller pays on the marketplace's page, signed in there. */
 export interface PublicationFee {
-  /**
-   * What a listing just saved owes before it can go online, for the Front API's answer.
-   *
-   * Two cases, as on the storefront's form (ListingFormController::owesPublicationFee()):
-   * ListingsTable held the publication back and kept the listing a draft, or the listing
-   * awaits a moderator on a marketplace that takes the payment on submission.
-   */
+  /** The amount owed, in `currency`. */
   amount: string;
   currency: string;
   /** The marketplace's payment page for this listing. */

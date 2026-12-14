@@ -198,7 +198,7 @@ export class FrontAccount {
   /**
    * Update the signed-in member's profile
    *
-   * Updates the fields you send on the signed-in member's profile; the others are left unchanged. Only the fields listed below are accepted: any other field (including `password`, see `POST /account/change-password`) rejects the whole request with `400`. The response does not return the profile: read it again with `GET /auth/me`.
+   * Updates the fields you send on the signed-in member's profile; the others are left unchanged. Only the fields listed below are accepted: any other field (including `password`, see `POST /account/change-password`) rejects the whole request with `400`. The response is the profile as saved.
    */
   async update(body: AccountUpdateBody, options?: RequestOptions): Promise<User> {
     const response = await this.#caller.call(
