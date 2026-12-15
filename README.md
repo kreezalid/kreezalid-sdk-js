@@ -1,19 +1,18 @@
+<img src="https://raw.githubusercontent.com/kreezalid/kreezalid-sdk-js/main/.github/kreezalid-logo.png" alt="Kreezalid" width="340">
+
 # Kreezalid SDK for TypeScript
 
 TypeScript client for the Kreezalid Front, Admin and Partners APIs, for developers who build a storefront, a mobile app or an integration on a Kreezalid marketplace. Runs on Node.js 20 or later and, for the Front API, in current browsers, with no runtime dependency beyond `fetch`.
 
-Not published yet; the README of the first release will replace this one.
-
-## Use it from this repository
+## Install
 
 ```sh
-npm --prefix packages/sdk/typescript ci
-npm --prefix packages/sdk/typescript run build
+npm install @kreezalid/sdk
 ```
 
-Then add `"@kreezalid/sdk": "file:<path to packages/sdk/typescript>"` to the application's dependencies.
+## First call
 
-A member of the marketplace, with the Front API:
+Sign a member in, then list their latest orders:
 
 ```ts
 import { Kreezalid } from '@kreezalid/sdk';
@@ -29,9 +28,20 @@ const page = await kreezalid.front.orders.list({ limit: 3 });
 for (const order of page.data) {
   console.log(order.order_number, order.status, order.amount, order.currency);
 }
+// 2301FDSKFSDKL accepted 129.90 EUR
 ```
 
-The marketplace itself, with the Admin API, and one seller, with the Partners API. Both take the API key and secret from the back office, and refuse to run in a browser, where anyone could read them:
+Amounts are strings, as the API sends them (`"129.90"`): convert them where you calculate.
+
+## The three APIs
+
+One client, one namespace per API.
+
+| Namespace | Acts as | Credentials | Runs in |
+|-----------|---------|-------------|---------|
+| `front` | A member of the marketplace, buyer or seller | Email and password, exchanged for an access token | Browser and server |
+| `admin` | The marketplace | An administrator's API key and secret | Server only |
+| `partners` | One seller, to connect an ERP or a PIM | The API key and secret of the seller's account | Server only |
 
 ```ts
 const kreezalid = new Kreezalid({
@@ -40,16 +50,38 @@ const kreezalid = new Kreezalid({
   partners: { key: process.env.KREEZALID_SELLER_KEY!, secret: process.env.KREEZALID_SELLER_SECRET! },
 });
 
-for await (const listing of kreezalid.admin.listings.iterate({ status: 'published' })) {
-  console.log(listing.id, listing.title);
-}
-
+const listing = await kreezalid.admin.listings.get(4242);
 const orders = await kreezalid.partners.orders.list({ status: ['accepted'] });
 ```
 
-`list()` reads one page; `iterate()` reads them all, one request per page, and hands over each item once.
+`admin` and `partners` throw `BrowserNotAllowedError` when created in a browser: their credentials open the whole marketplace or a seller's account and must stay on a server. In a browser bundle, import the Front client alone:
 
-A storefront rendered on a server, with one client per incoming request. The member's tokens live in an `httpOnly` cookie that the page's scripts cannot read; an expired access token is renewed with the refresh token, once, and the call sent again:
+```ts
+import { FrontClient } from '@kreezalid/sdk/front';
+
+const front = new FrontClient({ baseUrl: 'https://goodkarma.mykreezalid.com', tokenStore: 'localStorage' });
+```
+
+A marketplace with its own domain is called on that domain.
+
+Each API describes its resources in its own way, so a type belongs to its API: `Front.Listing`, `Admin.Listing` and `Partners.Listing` are three types, as are `Order`, `User` and `Variant`. Types the APIs write identically, such as `Pagination`, are shared.
+
+```ts
+import type { Admin, Front } from '@kreezalid/sdk';
+```
+
+## Front API sessions
+
+| `tokenStore` | Use |
+|--------------|-----|
+| `'memory'` | Default. Scripts, tests, short-lived processes. |
+| `'localStorage'` | Single-page apps. |
+| `cookieStore(request, response)` | Server rendering. The token lives in an `httpOnly` cookie. |
+| `{ get, set, clear }` | Any other storage, such as the Keychain of a React Native app. |
+
+A sign-in gives an access token, valid for one hour, and a refresh token. When the API refuses the access token, the SDK renews it with the refresh token, once, and sends the call again. When the refresh token is refused too, the call throws `AuthenticationError`, the tokens are cleared and `onSessionExpired` runs, so you can send the member back to the sign-in page.
+
+A storefront rendered on a server creates one client per incoming request. The member's tokens live in an `httpOnly` cookie that the page's scripts cannot read:
 
 ```ts
 import { FrontClient, cookieStore } from '@kreezalid/sdk/front';
@@ -75,18 +107,54 @@ if (expiresAt !== null && expiresAt - Date.now() / 1000 < 120) {
 }
 ```
 
-## Layout
+## Pagination
 
-| Path | Content |
-|------|---------|
-| `src/generated/` | Models and operations, generated from the OpenAPI specifications by `packages/sdk/generator`. Never edited by hand. |
-| `src/core/` | Written by hand: requests and new attempts, errors, pages, the member's token and where it is kept, the key and secret of the Admin and Partners APIs. |
-| `src/index.ts`, `src/front.ts` | The two entry points: `@kreezalid/sdk`, and `@kreezalid/sdk/front` for a browser bundle that must not carry the Admin and Partners clients. |
+`list()` reads one page. `iterate()` reads them all, one request per page, and hands over each item once:
 
-## Commands
+```ts
+for await (const listing of kreezalid.admin.listings.iterate({ status: 'published' })) {
+  console.log(listing.id, listing.title);
+}
+```
 
-| Command | Does |
-|---------|------|
-| `npm test` | Unit tests of the core, on simulated responses. |
-| `npm run typecheck` | Type-checks the sources and the tests. |
-| `npm run build` | Writes `dist/`, the JavaScript and type declarations an application imports. |
+## Errors
+
+A call the API refuses throws a subclass of `KreezalidError`, with `status`, a stable `code` to test in your code, and a `message` written for a person.
+
+| Class | Status | Extra |
+|-------|--------|-------|
+| `ValidationError` | 422 | `fields`: the message of each refused field; `errors`: each field with its code |
+| `AuthenticationError` | 401 | — |
+| `PermissionError` | 403 | — |
+| `NotFoundError` | 404 | — |
+| `RateLimitError` | 429 | `retryAfter`, in seconds |
+| `ApiError` | other | — |
+| `ConnectionError` | 0 | No response: network error or timeout (30 seconds by default). |
+
+A 429 or a 503 is tried again twice, after the `Retry-After` the API sends, up to 60 seconds; a longer wait throws at once. Other requests are never sent twice, so a failed `POST` does not create two orders.
+
+Some writes of the Admin and Partners APIs answer `200` with `{"success": false, "message": "..."}` when they refuse a change. The SDK returns that body as it is, without throwing: read `success` after those calls.
+
+## Endpoints not wrapped yet
+
+```ts
+const answer = await kreezalid.front.request('GET', '/categories', { query: { locale: 'fr' } });
+```
+
+## How the SDK follows the API
+
+The types and operations are generated from the OpenAPI specifications of the three APIs. Authentication, retries, pagination and errors are written by hand. A new version is released after each platform release that changes an API, never before, so a version does not call an operation the API does not have yet.
+
+Before 1.0.0, an added operation, field or type is a patch version, which `^0.1.0` installs. A change that breaks existing code is a minor version, chosen by the team, and the [CHANGELOG](CHANGELOG.md) says what to change in your code. From 1.0.0 on, additions are minor versions and breaking changes major ones.
+
+## Documentation
+
+- [Front API](https://developers.kreezalid.com/apis/front-api/), [Admin API](https://developers.kreezalid.com/apis/admin-api/), [Partners API](https://developers.kreezalid.com/apis/partners-api/)
+
+## Contributing
+
+Issues and pull requests are welcome. The SDK is generated in Kreezalid's main repository and mirrored here: a fix to a generated file goes into the generator, and the team carries a merged pull request over, with you as its author.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
