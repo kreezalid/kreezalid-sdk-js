@@ -129,16 +129,38 @@ export function errorFromResponse(status: number, headers: Headers, body: unknow
   }
 }
 
+/**
+ * The refused fields of a 422. The Admin and Partners APIs name a refused attribute
+ * value by its attribute (`{attribute: "brand", value, closest}`): it becomes the field
+ * `attributes.brand`, as the Front API names it.
+ */
 function fieldErrors(body: unknown): FieldError[] {
   const errors = typeof body === 'object' && body !== null ? (body as { errors?: unknown }).errors : undefined;
   if (!Array.isArray(errors)) {
     return [];
   }
-  return errors.filter(
-    (error): error is FieldError =>
-      typeof error === 'object' &&
-      error !== null &&
-      typeof (error as FieldError).field === 'string' &&
-      typeof (error as FieldError).message === 'string',
-  );
+  const read: FieldError[] = [];
+  for (const error of errors) {
+    if (typeof error !== 'object' || error === null || typeof (error as FieldError).message !== 'string') {
+      continue;
+    }
+    const entry = error as Record<string, unknown>;
+    if (typeof entry.field === 'string') {
+      read.push({ ...entry, code: typeof entry.code === 'string' ? entry.code : 'invalid' } as FieldError);
+    } else if (typeof entry.attribute === 'string') {
+      read.push({ ...entry, field: `attributes.${entry.attribute}`, code: typeof entry.code === 'string' ? entry.code : 'invalid' } as FieldError);
+    }
+  }
+  return read;
+}
+
+/**
+ * The Admin or Partners client was built in a browser. Both act with a key and a
+ * secret that anyone who opens the page could read: call them from a server.
+ */
+export class BrowserNotAllowedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BrowserNotAllowedError';
+  }
 }

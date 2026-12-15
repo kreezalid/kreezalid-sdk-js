@@ -1,8 +1,8 @@
 # Kreezalid SDK for TypeScript
 
-TypeScript client for the Kreezalid Front API, for developers who build a storefront or a mobile app on a Kreezalid marketplace. Runs on Node.js 20 or later and in current browsers, with no runtime dependency beyond `fetch`.
+TypeScript client for the Kreezalid Front, Admin and Partners APIs, for developers who build a storefront, a mobile app or an integration on a Kreezalid marketplace. Runs on Node.js 20 or later and, for the Front API, in current browsers, with no runtime dependency beyond `fetch`.
 
-Not published yet. The Admin and Partners APIs come next; the README of the first release will replace this one.
+Not published yet; the README of the first release will replace this one.
 
 ## Use it from this repository
 
@@ -12,6 +12,8 @@ npm --prefix packages/sdk/typescript run build
 ```
 
 Then add `"@kreezalid/sdk": "file:<path to packages/sdk/typescript>"` to the application's dependencies.
+
+A member of the marketplace, with the Front API:
 
 ```ts
 import { Kreezalid } from '@kreezalid/sdk';
@@ -29,13 +31,31 @@ for (const order of page.data) {
 }
 ```
 
+The marketplace itself, with the Admin API, and one seller, with the Partners API. Both take the API key and secret from the back office, and refuse to run in a browser, where anyone could read them:
+
+```ts
+const kreezalid = new Kreezalid({
+  baseUrl: 'https://goodkarma.mykreezalid.com',
+  admin: { key: process.env.KREEZALID_ADMIN_KEY!, secret: process.env.KREEZALID_ADMIN_SECRET! },
+  partners: { key: process.env.KREEZALID_SELLER_KEY!, secret: process.env.KREEZALID_SELLER_SECRET! },
+});
+
+for await (const listing of kreezalid.admin.listings.iterate({ status: 'published' })) {
+  console.log(listing.id, listing.title);
+}
+
+const orders = await kreezalid.partners.orders.list({ status: ['accepted'] });
+```
+
+`list()` reads one page; `iterate()` reads them all, one request per page, and hands over each item once.
+
 ## Layout
 
 | Path | Content |
 |------|---------|
 | `src/generated/` | Models and operations, generated from the OpenAPI specifications by `packages/sdk/generator`. Never edited by hand. |
-| `src/core/` | Written by hand: requests and new attempts, errors, the member's token and where it is kept. |
-| `src/index.ts`, `src/front.ts` | The two entry points, `@kreezalid/sdk` and `@kreezalid/sdk/front`. |
+| `src/core/` | Written by hand: requests and new attempts, errors, pages, the member's token and where it is kept, the key and secret of the Admin and Partners APIs. |
+| `src/index.ts`, `src/front.ts` | The two entry points: `@kreezalid/sdk`, and `@kreezalid/sdk/front` for a browser bundle that must not carry the Admin and Partners clients. |
 
 ## Commands
 

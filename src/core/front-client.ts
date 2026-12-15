@@ -1,4 +1,5 @@
 import { FrontApi, frontApi } from '../generated/front/api.ts';
+import { apiAddress } from './address.ts';
 import type { AuthenticationError } from './errors.ts';
 import type { HttpMethod, OperationAuth } from './operation.ts';
 import { FrontSession } from './session.ts';
@@ -65,12 +66,4 @@ export class FrontClient extends FrontApi {
       options,
     )) as T;
   }
-}
-
-function apiAddress(baseUrl: string, basePath: string): string {
-  const base = baseUrl.trim().replace(/\/+$/, '');
-  if (base !== '' && !/^https?:\/\/[^/]+/i.test(base)) {
-    throw new TypeError(`baseUrl must be an http or https address, such as https://acme.mykreezalid.com; got "${baseUrl}".`);
-  }
-  return base.endsWith(basePath) ? base : `${base}${basePath}`;
 }

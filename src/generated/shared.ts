@@ -1,5 +1,26 @@
 // Generated from front-api.yaml, admin-api.yaml and partners-api.yaml. Do not edit.
 
+/** An attribute value that refused the listing. */
+export interface AttributeValueError {
+  /** `unknown_option`: the value is not an option of the attribute, and the attribute refuses such values. `option_not_added`: the attribute adds such values to its options, but this one could not be added. */
+  code?: 'unknown_option' | 'option_not_added';
+  /** Alias of the attribute. */
+  attribute?: string;
+  /** The value sent. */
+  value?: string;
+  message?: string;
+  /** Title of the option nearest to the value, when one is near enough to be a likely typo. */
+  closest?: string | null;
+}
+
+export interface Group {
+  object?: string;
+  /** Group's unique identifier */
+  id?: number;
+  name?: string;
+  alias?: string;
+}
+
 /** A tag carried by a listing. */
 export interface ListingTag {
   /** Unique identifier of the tag. */
