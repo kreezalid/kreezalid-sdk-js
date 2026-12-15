@@ -412,7 +412,8 @@ export interface Listing {
     display_on_homepage?: boolean;
     free_label?: string | null;
     listings_needs_approval?: boolean;
-    listings_approval_email?: boolean | null;
+    /** Always `null`: the address the marketplace's moderation notices go to is not returned. */
+    listings_approval_email?: string | null;
     listings_always_accessible_via_url?: boolean;
     listings_editable_offline?: boolean;
     live_preview_active?: boolean;
