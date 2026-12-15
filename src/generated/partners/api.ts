@@ -88,7 +88,7 @@ export class PartnersListings {
    *
    * New listings are approved and published right away. To create a draft instead, send `is_online: 0` and no `status`.
    *
-   * The response comes with HTTP status 200: check `success`, and read `message` for the reason of a refusal (a missing field, an unknown category, an invalid store reference, a validation error). The exception is an attribute value refused by its attribute: HTTP 422, nothing saved, the refused values in `errors`. An order type that the listing's category or its seller's group does not allow is refused the same way, with the allowed ones in `order_types`.
+   * The response comes with HTTP status 200: check `success`, and read `message` for the reason of a refusal (a missing field, an unknown category, an invalid store reference, a validation error). The exception is an attribute value refused by its attribute: HTTP 422, nothing saved, the refused values in `errors`. An order type that the listing's category or its seller's group does not allow is refused the same way, with the allowed ones in `order_types`. When the marketplace has reached the number of listings it may hold, the listing is refused with HTTP 403 and `error` `listings_cap_reached`.
    */
   async create(body: Listing, options?: RequestOptions): Promise<ListingCreateResult> {
     const response = await this.#caller.call(

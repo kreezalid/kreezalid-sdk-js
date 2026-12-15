@@ -161,6 +161,12 @@ export interface AuthLoginBody {
   password: string;
 }
 
+export interface AuthMeResult {
+  user?: User;
+  /** Whether the member can create a listing now: their group lets them publish, and the marketplace has not reached the number of listings its offer includes. Check it before showing a listing form: a creation refused for the cap answers `403` (`listings_cap_reached`). */
+  can_create_listing?: boolean;
+}
+
 export interface CartsAddItemBody {
   /** Id of the listing to add. */
   listing_id: number;

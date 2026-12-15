@@ -38,6 +38,7 @@ import type {
   AccountResetPasswordBody,
   AccountUpdateBody,
   AuthLoginBody,
+  AuthMeResult,
   CartsAddItemBody,
   CartsListItem,
   CartsSetShippingMethodBody,
@@ -270,7 +271,7 @@ export class FrontAuth {
    *
    * Returns the profile of the member the access token (or the session) belongs to.
    */
-  async me(options?: RequestOptions): Promise<User> {
+  async me(options?: RequestOptions): Promise<AuthMeResult> {
     const response = await this.#caller.call(
       {
         operation: 'getMe',
@@ -280,7 +281,7 @@ export class FrontAuth {
       },
       options,
     );
-    return field<User>(response, 'user');
+    return response as AuthMeResult;
   }
 }
 
@@ -702,7 +703,7 @@ export class FrontListings {
   /**
    * Create a listing
    *
-   * Creates a listing owned by the signed-in member. Any `user_id` you send is ignored. The listing gets the order type you name with `order_type_id` or `order_type_url_token`, or else the first one that the category and your group allow. One they do not allow is replaced by the only one they allow, or refused with status 422 when they allow several. Its currency and whether it requires shipping come from that order type. Unless you send `status`, it is published; its moderation status is `waiting` when the order type requires approval and `approved` otherwise. A listing refused is answered `422`, nothing saved, each field refused in `errors`: a missing title, a required attribute left empty, an attribute value refused by its attribute, an order type the listing's category or its seller's group does not allow (with the allowed ones in `order_types`).
+   * Creates a listing owned by the signed-in member. Any `user_id` you send is ignored. The listing gets the order type you name with `order_type_id` or `order_type_url_token`, or else the first one that the category and your group allow. One they do not allow is replaced by the only one they allow, or refused with status 422 when they allow several. Its currency and whether it requires shipping come from that order type. Unless you send `status`, it is published; its moderation status is `waiting` when the order type requires approval and `approved` otherwise. A listing refused is answered `422`, nothing saved, each field refused in `errors`: a missing title, a required attribute left empty, an attribute value refused by its attribute, an order type the listing's category or its seller's group does not allow (with the allowed ones in `order_types`). When the marketplace has reached the number of listings its offer includes, the listing is refused with status 403 (`listings_cap_reached`): `can_create_listing` on `GET /auth/me` says so ahead.
    */
   async create(body: ListingsCreateBody, options?: RequestOptions): Promise<ListingsCreateResult> {
     const response = await this.#caller.call(
