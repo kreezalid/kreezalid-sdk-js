@@ -442,7 +442,7 @@ export interface OrdersUpdateBody {
   status?: 'accepted' | 'shipped' | 'service_provided' | 'customer_confirmed' | 'declined' | 'canceled';
   /** New fulfillment status of the order. */
   fulfillment_status?: 'started' | 'scheduled' | 'prepared' | 'shipped' | 'in_transit' | 'available' | 'delivered' | 'executed' | 'canceled' | 'error' | null;
-  /** Vendor only. Items of the order to update, each identified by its `id`, with `status`, `refusal_reason` or `external_id`. `items` is accepted as an alias. Every item sent is saved; an item that does not belong to the order refuses the whole update with `422`. */
+  /** Vendor only. Items of the order to update, each identified by its `id`, with `status` (`accepted` or `declined`, to answer a new order item by item), `refusal_reason` or `external_id`. `items` is accepted as an alias. Every item sent is saved; an item that does not belong to the order refuses the whole update with `422`. */
   order_items?: {
     id: number;
     [key: string]: unknown;
