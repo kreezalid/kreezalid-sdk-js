@@ -431,6 +431,8 @@ export interface OrdersListAttachmentsQuery {
 export interface OrdersSendMessageBody {
   subject?: string;
   content?: string;
+  /** Ignored, except when the signed-in member is both the customer (1) and the vendor (2) of the order: it then says which of the two writes. Defaults to the vendor. */
+  role?: number;
 }
 
 export interface OrdersUpdateBody {

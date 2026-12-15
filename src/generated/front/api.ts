@@ -1023,7 +1023,7 @@ export class FrontOrders {
   /**
    * Post a message on an order
    *
-   * Adds a message to the conversation of an order, written by the signed-in member, who must be the customer or the vendor of the order.
+   * Adds a message to the conversation of an order, written by the signed-in member, who must be the customer or the vendor of the order. The author's `role` is set from the order: a member writes as the customer or as the vendor they are, never as the marketplace.
    */
   async sendMessage(orderId: number, body: OrdersSendMessageBody, options?: RequestOptions): Promise<OrderMessage> {
     const response = await this.#caller.call(
