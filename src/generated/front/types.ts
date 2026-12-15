@@ -3,6 +3,8 @@
 import type {
   Cart,
   CartShippingRate,
+  CatalogFacets,
+  CatalogListing,
   Category,
   CheckoutAddress,
   Listing,
@@ -13,6 +15,7 @@ import type {
   OrderAttachment,
   OrderMessage,
   OrderTransaction,
+  Pagination,
   PublicationFee,
   RelatedListing,
   Review,
@@ -201,6 +204,48 @@ export interface CartsSetShippingMethodBody {
 export interface CartsUpdateItemBody {
   /** New quantity of the item. To take the item out of the cart, use DELETE on the same path. */
   quantity: number;
+}
+
+export interface CatalogGetQuery {
+  /** Language of the category title. A category without a translation in this language keeps its original title. */
+  locale?: string;
+}
+
+export interface CatalogSearchQuery {
+  /** Text to search for, in the title, the description, the category, the vendor's name, the place and the attributes. */
+  q?: string;
+  /** Only this category and its sub-categories, as its category page. */
+  category_id?: number;
+  /** Only the listings of this vendor. Their anonymous listings are left out. */
+  seller_id?: number;
+  /** Lowest price. */
+  price_min?: number;
+  /** Highest price. */
+  price_max?: number;
+  /** Attribute criteria, by alias (see the `attributes` facets). A list: option IDs, or option slugs, separated by commas, any of them (`attributes[brand]=peugeot,renault`). A range: `attributes[year][min]=2015&attributes[year][max]=2020`. A yes or no: `attributes[first_hand]=1` or `0`. An alias that is not a filter of the marketplace is ignored. */
+  attributes?: Record<string, unknown>;
+  /** Where the marketplace separates the kinds of offer of a category: the slug of the one to show (see the `order_types` facet). */
+  order_type?: string;
+  /** Handle of one of the marketplace's sort options (see `sort_options`). Without it: relevance for a text search, the marketplace's first sort option otherwise, after the sponsored listings. */
+  sort?: string;
+  /** Language of the category titles. Categories without a translation in this language keep their original titles. */
+  locale?: string;
+  /** Page to return, starting at 1. */
+  page?: number;
+  /** Number of listings per page (at most 100). The marketplace's own number by default, as on its storefront. */
+  limit?: number;
+}
+
+export interface CatalogSearchResult {
+  listings: CatalogListing[];
+  pagination: Pagination;
+  facets: CatalogFacets;
+  /** The marketplace's sort options. */
+  sort_options: {
+    handle?: string;
+    title?: string;
+    selected?: boolean;
+  }[];
 }
 
 export interface CategoriesGetQuery {

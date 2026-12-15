@@ -91,6 +91,65 @@ export interface CartShippingRate {
   };
 }
 
+/** What the listings found offer to filter on, with their counts, as the storefront's filter sidebar shows them. Each count leaves out the facet's own criterion, so picking a second option shows what it adds. */
+export interface CatalogFacets {
+  /** Sub-categories of the category searched (all filter categories without one) that hold listings found. */
+  categories?: {
+    id?: number;
+    title?: string;
+    count?: number;
+  }[];
+  /** The marketplace's filter attributes. `list`: options to pick, with `options`. `range`: bounds, with `min` and `max` found and the bounds asked for. `toggle`: yes or no, with the count of each. */
+  attributes?: {
+    alias: string;
+    type: 'list' | 'range' | 'toggle';
+    title: string;
+    /** For a `list`. */
+    options?: {
+      id?: number;
+      title?: string;
+      slug?: string;
+      count?: number;
+      selected?: boolean;
+    }[];
+    /** For a `range`. */
+    unit?: 'number' | 'price';
+    /** For a `range`: the lowest value found. */
+    min?: number;
+    /** For a `range`: the highest value found. */
+    max?: number;
+    /** For a `range`. */
+    selected_min?: number | null;
+    /** For a `range`. */
+    selected_max?: number | null;
+    /** For a `toggle`. */
+    yes_count?: number;
+    /** For a `toggle`. */
+    no_count?: number;
+    /** For a `toggle`: the answer asked for, `null` for either. */
+    selected?: boolean | null;
+  }[];
+  /** The lowest and highest prices found, the price criterion left out; `null` when the listings found share one price or have none. */
+  price?: {
+    min?: number;
+    max?: number;
+  } | null;
+  /** Where the marketplace separates the kinds of offer of a category (sale and rental, say): one entry per kind, with its count. Empty everywhere else. */
+  order_types?: {
+    id?: number;
+    title?: string;
+    slug?: string;
+    count?: number;
+    selected?: boolean;
+  }[];
+}
+
+/** A listing of the catalogue: the fields of a `Listing`, where `owner`, `user` and `supplier` are the vendor's public profile (a `PublicUser`, or a stand-in without id or link for an anonymous listing), and `metafields` and `external_id` are `null`. In a list, the variants, add-ons, videos and shipping methods are not read: get the listing for them. */
+export type CatalogListing = Listing & {
+  /** In a list: whether the listing is put first by a sponsored placement. Always `false` on a listing read alone. */
+  sponsored?: boolean;
+};
+
 /** A listing category, with its sub-categories nested in `children`. Texts are translated into the requested `locale` when the marketplace provides a translation. */
 export interface Category {
   /** A listing category, as the Front API returns it. */

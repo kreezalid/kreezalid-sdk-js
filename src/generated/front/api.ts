@@ -12,6 +12,7 @@ import {
 import type {
   Cart,
   CartShippingRate,
+  CatalogListing,
   Category,
   CheckoutAddress,
   Listing,
@@ -41,6 +42,9 @@ import type {
   CartsListItem,
   CartsSetShippingMethodBody,
   CartsUpdateItemBody,
+  CatalogGetQuery,
+  CatalogSearchQuery,
+  CatalogSearchResult,
   CategoriesGetQuery,
   CategoriesListQuery,
   CheckoutAddressesCreateBody,
@@ -74,6 +78,7 @@ export class FrontApi {
   readonly account: FrontAccount;
   readonly auth: FrontAuth;
   readonly carts: FrontCarts;
+  readonly catalog: FrontCatalog;
   readonly categories: FrontCategories;
   readonly checkoutAddresses: FrontCheckoutAddresses;
   readonly directories: FrontDirectories;
@@ -86,6 +91,7 @@ export class FrontApi {
     this.account = new FrontAccount(caller);
     this.auth = new FrontAuth(caller);
     this.carts = new FrontCarts(caller);
+    this.catalog = new FrontCatalog(caller);
     this.categories = new FrontCategories(caller);
     this.checkoutAddresses = new FrontCheckoutAddresses(caller);
     this.directories = new FrontDirectories(caller);
@@ -469,6 +475,52 @@ export class FrontCarts {
   }
 }
 
+export class FrontCatalog {
+  readonly #caller: Caller;
+
+  constructor(caller: Caller) {
+    this.#caller = caller;
+  }
+
+  /**
+   * Get a listing of the catalogue
+   *
+   * Returns a listing the marketplace shows to everyone, with its images, attributes, variants, vendor and order type: what its page on the storefront shows. A listing that is not in the catalogue (a draft, one waiting for approval or refused, one of a vendor who is disabled, banned or hidden, one kept off the catalogue) is answered 404, as one that does not exist. Works without an access token; a token changes nothing.
+   */
+  async get(listingId: number, query?: CatalogGetQuery, options?: RequestOptions): Promise<CatalogListing> {
+    const response = await this.#caller.call(
+      {
+        operation: 'getCatalogListing',
+        method: 'GET',
+        path: `/catalog/listings/${segment(listingId)}`,
+        auth: 'optional',
+        query,
+      },
+      options,
+    );
+    return field<CatalogListing>(response, 'listing');
+  }
+
+  /**
+   * Search the catalogue
+   *
+   * Returns the listings the marketplace shows to everyone, a page at a time, searched as on its storefront: the same criteria give the same listings, in the same order, with the same total as its search and category pages. The facets say what the listings found offer to filter on. Works without an access token; a token changes nothing.
+   */
+  async search(query?: CatalogSearchQuery, options?: RequestOptions): Promise<CatalogSearchResult> {
+    const response = await this.#caller.call(
+      {
+        operation: 'searchCatalog',
+        method: 'GET',
+        path: '/catalog/listings',
+        auth: 'optional',
+        query,
+      },
+      options,
+    );
+    return response as CatalogSearchResult;
+  }
+}
+
 export class FrontCategories {
   readonly #caller: Caller;
 
@@ -669,7 +721,7 @@ export class FrontListings {
   /**
    * Get one of your listings
    *
-   * Returns a listing of the signed-in member. A listing that belongs to another member is refused.
+   * Returns a listing of the signed-in member, whatever its state, with what only its vendor sees (the attribute values kept for the vendor and the administrators). A listing of another member is answered 404, as one that does not exist: read it from the catalogue (`GET /catalog/listings/{listing_id}`).
    */
   async get(listingId: number, options?: RequestOptions): Promise<Listing> {
     const response = await this.#caller.call(
@@ -687,7 +739,7 @@ export class FrontListings {
   /**
    * Get a document of a listing
    *
-   * Returns one document attached to a listing, in `attachment`. The same document is also in `attachement`, the misspelt key of the first versions, deprecated: it will be removed.
+   * Returns one document attached to a listing, in `attachment`. The same document is also in `attachement`, the misspelt key of the first versions, deprecated: it will be removed. Works without an access token for a listing of the catalogue (see `GET /catalog/listings/{listing_id}`); the signed-in member also reads those of their own listings.
    */
   async getAttachment(listingId: number, attachmentId: number, options?: RequestOptions): Promise<ListingAttachment> {
     const response = await this.#caller.call(
@@ -695,7 +747,7 @@ export class FrontListings {
         operation: 'getListingAttachment',
         method: 'GET',
         path: `/listings/${segment(listingId)}/attachments/${segment(attachmentId)}`,
-        auth: 'required',
+        auth: 'optional',
       },
       options,
     );
@@ -705,7 +757,7 @@ export class FrontListings {
   /**
    * List your listings
    *
-   * Returns the listings of the signed-in member, newest first, 25 per page.
+   * Returns the listings of the signed-in member, whatever their state (drafts, waiting for approval, refused, archived), newest first, 25 per page: what a vendor manages. To browse the listings the marketplace shows to everyone, search the catalogue (`GET /catalog/listings`).
    */
   async list(query?: ListingsListQuery, options?: RequestOptions): Promise<Page<Listing, Pagination>> {
     const response = await this.#caller.call(
@@ -747,7 +799,7 @@ export class FrontListings {
   /**
    * List the documents of a listing
    *
-   * Returns the documents attached to a listing, 25 per page. The response carries no paging information.
+   * Returns the documents attached to a listing, 25 per page. The response carries no paging information. Works without an access token for a listing of the catalogue (see `GET /catalog/listings/{listing_id}`); the signed-in member also reads those of their own listings.
    */
   async listAttachments(listingId: number, query?: ListingsListAttachmentsQuery, options?: RequestOptions): Promise<ListingAttachment[]> {
     const response = await this.#caller.call(
@@ -755,7 +807,7 @@ export class FrontListings {
         operation: 'listListingAttachments',
         method: 'GET',
         path: `/listings/${segment(listingId)}/attachments`,
-        auth: 'required',
+        auth: 'optional',
         query,
       },
       options,
@@ -790,7 +842,7 @@ export class FrontListings {
   /**
    * List the relationships of a listing
    *
-   * Returns the relationships from a parent listing, sorted by `sort_priority`. Works without an access token; a token changes nothing. Only the relationships are returned, not the related listings themselves.
+   * Returns the relationships from a parent listing, sorted by `sort_priority`. Only the relationships are returned, not the related listings themselves. Works without an access token for a listing of the catalogue (see `GET /catalog/listings/{listing_id}`); the signed-in member also reads those of their own listings.
    */
   async listRelated(listingId: number, query?: ListingsListRelatedQuery, options?: RequestOptions): Promise<RelatedListing[]> {
     const response = await this.#caller.call(
