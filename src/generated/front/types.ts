@@ -163,7 +163,7 @@ export interface AuthLoginBody {
 
 export interface AuthMeResult {
   user?: User;
-  /** Whether the member can create a listing now: their group lets them publish, and the marketplace has not reached the number of listings its offer includes. Check it before showing a listing form: a creation refused for the cap answers `403` (`listings_cap_reached`). */
+  /** Whether the member can create a listing now: their group lets them publish, the marketplace has not reached the number of listings its offer includes, and, unless they are a seller already, nor the number of sellers. Check it before showing a listing form: a creation refused for a cap answers `403` (`listings_cap_reached` or `sellers_cap_reached`). */
   can_create_listing?: boolean;
 }
 
