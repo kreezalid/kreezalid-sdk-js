@@ -155,7 +155,7 @@ export interface ErrorResponse {
   /** Human-readable reason, for a person. Its wording may change: a program reads `error`. */
   message: string;
   /** Stable code of the error, for a program. */
-  error: 'bad_request' | 'invalid_token' | 'forbidden' | 'signed_in' | 'storefront_closed' | 'cross_site_request' | 'not_found' | 'feature_unavailable' | 'method_not_allowed' | 'payload_too_large' | 'validation_failed' | 'invalid_credentials' | 'rate_limited' | 'server_error' | 'not_implemented' | 'service_unavailable';
+  error: 'bad_request' | 'invalid_token' | 'forbidden' | 'signed_in' | 'storefront_closed' | 'external_access_disabled' | 'invalid_storefront_key' | 'cross_site_request' | 'not_found' | 'feature_unavailable' | 'method_not_allowed' | 'payload_too_large' | 'validation_failed' | 'invalid_credentials' | 'rate_limited' | 'server_error' | 'not_implemented' | 'service_unavailable';
   /** On a `422`: each field refused. */
   errors?: FieldError[];
   /** When the order type is refused: the order types the listing may take. */
