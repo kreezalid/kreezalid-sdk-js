@@ -182,22 +182,32 @@ export class Transport {
 }
 
 /**
- * `key=value` pairs the platform reads back: a list as `key[]=a&key[]=b`, `true` and
- * `false` as words, and nothing for `undefined` or `null`.
+ * `key=value` pairs the platform reads back: a list as `key[]=a&key[]=b`, an object as
+ * `key[name]=value` (nested as deep as it goes), `true` and `false` as words, and nothing
+ * for `undefined` or `null`.
  */
 export function queryString(query: object): string {
   const pairs: string[] = [];
-  for (const [key, value] of Object.entries(query)) {
+  const add = (key: string, value: unknown): void => {
     if (value === undefined || value === null) {
-      continue;
+      return;
     }
     if (Array.isArray(value)) {
       for (const item of value) {
-        pairs.push(`${encodeURIComponent(`${key}[]`)}=${encodeURIComponent(String(item))}`);
+        add(`${key}[]`, item);
       }
-      continue;
+      return;
+    }
+    if (typeof value === 'object') {
+      for (const [name, item] of Object.entries(value)) {
+        add(`${key}[${name}]`, item);
+      }
+      return;
     }
     pairs.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+  };
+  for (const [key, value] of Object.entries(query)) {
+    add(key, value);
   }
   return pairs.join('&');
 }

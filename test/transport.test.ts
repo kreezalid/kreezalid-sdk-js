@@ -41,6 +41,13 @@ describe('requests', () => {
     assert.equal(queryString({ 'no-confirmation-email': '1' }), 'no-confirmation-email=1');
   });
 
+  it('sends an object of criteria as named keys', () => {
+    assert.equal(
+      queryString({ attributes: { brand: 'peugeot,renault', year: { min: 2015, max: undefined }, used: false } }),
+      'attributes%5Bbrand%5D=peugeot%2Crenault&attributes%5Byear%5D%5Bmin%5D=2015&attributes%5Bused%5D=false',
+    );
+  });
+
   it('reads a 204 as no body', async () => {
     const { fetch } = fakeFetch({ status: 204 });
     const response = await new Transport({ baseUrl: BASE, fetch }, fakeClock()).send({ method: 'DELETE', path: '/auth/logout' });
