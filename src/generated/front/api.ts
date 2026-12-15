@@ -3,6 +3,7 @@
 import {
   type Caller,
   field,
+  iterate,
   page,
   type Page,
   type RequestOptions,
@@ -720,6 +721,11 @@ export class FrontListings {
     return page<Listing, Pagination>(response, 'listings');
   }
 
+  /** Every item of listings.list(), page after page. 100 items a page unless `limit` says otherwise. */
+  iterate(query?: Omit<ListingsListQuery, 'page'>, options?: RequestOptions): AsyncGenerator<Listing, void, undefined> {
+    return iterate((page) => this.list({ limit: 100, ...query, page }, options));
+  }
+
   /**
    * List the digital files of one of your listings
    *
@@ -774,6 +780,11 @@ export class FrontListings {
       options,
     );
     return page<ListingAttribute, Pagination>(response, 'attributes');
+  }
+
+  /** Every item of listings.listAttributes(), page after page. 100 items a page unless `limit` says otherwise. */
+  iterateAttributes(query?: Omit<ListingsListAttributesQuery, 'page'>, options?: RequestOptions): AsyncGenerator<ListingAttribute, void, undefined> {
+    return iterate((page) => this.listAttributes({ limit: 100, ...query, page }, options));
   }
 
   /**
@@ -947,6 +958,11 @@ export class FrontOrders {
       options,
     );
     return page<Order, Pagination>(response, 'orders');
+  }
+
+  /** Every item of orders.list(), page after page. 100 items a page unless `limit` says otherwise. */
+  iterate(query?: Omit<OrdersListQuery, 'page'>, options?: RequestOptions): AsyncGenerator<Order, void, undefined> {
+    return iterate((page) => this.list({ limit: 100, ...query, page }, options));
   }
 
   /**
@@ -1131,6 +1147,11 @@ export class FrontWishlist {
       options,
     );
     return page<WishlistItem, Pagination>(response, 'wishlists');
+  }
+
+  /** Every item of wishlist.list(), page after page. 100 items a page unless `limit` says otherwise. */
+  iterate(query?: Omit<WishlistListQuery, 'page'>, options?: RequestOptions): AsyncGenerator<WishlistItem, void, undefined> {
+    return iterate((page) => this.list({ limit: 100, ...query, page }, options));
   }
 
   /**

@@ -1,4 +1,4 @@
-import { KreezalidError } from './errors.ts';
+import { KreezalidError, NotFoundError } from './errors.ts';
 
 // What the generated operations need from the hand-written core: a way to send a call,
 // and helpers to read what comes back.
@@ -66,6 +66,57 @@ export function page<T, P>(body: unknown, name: string): Page<T, P> {
   const hasMore =
     typeof pagination === 'object' && pagination !== null && (pagination as { nextPage?: unknown }).nextPage === true;
   return { data: data as T[], pagination: (pagination ?? {}) as P, hasMore };
+}
+
+/**
+ * Every item of a list, page after page from the first, one request per page.
+ *
+ * An item already handed over is not handed over again: the lists are sorted, most
+ * often newest first, so an item added while they are read pushes the others down and
+ * the next page starts with the last item of the previous one. An item removed meanwhile
+ * does the opposite, and the one that moves up onto the page already read is missed:
+ * no reading by pages can avoid that.
+ */
+export async function* iterate<T>(load: (page: number) => Promise<Page<T, unknown>>): AsyncGenerator<T, void, undefined> {
+  const seen = new Set<string | number>();
+  for (let number = 1; ; number++) {
+    let current: Page<T, unknown>;
+    try {
+      current = await load(number);
+    } catch (error) {
+      // Items removed meanwhile can leave fewer pages than the previous one announced.
+      if (number > 1 && error instanceof NotFoundError) {
+        return;
+      }
+      throw error;
+    }
+    const served = (current.pagination as { currentPage?: unknown } | null | undefined)?.currentPage;
+    if (typeof served === 'number' && served !== number) {
+      // An API that ignores `page` would hand over its first page forever.
+      throw unexpected(`Page ${number} was asked for and page ${served} came back.`, current.pagination);
+    }
+    for (const item of current.data) {
+      const id = identifier(item);
+      if (id !== undefined) {
+        if (seen.has(id)) {
+          continue;
+        }
+        seen.add(id);
+      }
+      yield item;
+    }
+    if (!current.hasMore || current.data.length === 0) {
+      return;
+    }
+  }
+}
+
+function identifier(item: unknown): string | number | undefined {
+  if (typeof item !== 'object' || item === null) {
+    return undefined;
+  }
+  const id = (item as { id?: unknown }).id;
+  return typeof id === 'number' || typeof id === 'string' ? id : undefined;
 }
 
 function unexpected(message: string, body: unknown): KreezalidError {
