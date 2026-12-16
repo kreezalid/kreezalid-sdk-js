@@ -10,6 +10,7 @@ import {
   segment,
 } from '../../core/operation.ts';
 import type {
+  AuthTokens,
   Cart,
   CartShippingRate,
   CatalogListing,
@@ -39,6 +40,7 @@ import type {
   AccountUpdateBody,
   AuthLoginBody,
   AuthMeResult,
+  AuthRefreshBody,
   CartsAddItemBody,
   CartsListItem,
   CartsSetShippingMethodBody,
@@ -233,9 +235,9 @@ export class FrontAuth {
   /**
    * Sign in
    *
-   * Checks a member's email address and password and returns an access token. Send it as `Authorization: Bearer <token>` on the following requests. The token is valid for 30 days and cannot be refreshed: sign in again to get a new one. Signing out and changing the password revoke it. Only active, non-blocked accounts can sign in; any other account is answered like an unknown email address. This endpoint only works for a visitor who is not signed in: a request that already carries a valid token or session is refused with `403` (`signed_in`).
+   * Checks a member's email address and password and returns an access token and a refresh token. Send the access token as `Authorization: Bearer <token>` on the following requests: it is valid for one hour (`expires_in`, in seconds). Before it expires, or when a request answers `401` (`invalid_token`), get a new pair from `POST /auth/refresh` with the refresh token. Signing out and changing the password revoke both. Only active, non-blocked accounts can sign in; any other account is answered like an unknown email address. This endpoint only works for a visitor who is not signed in: a request that already carries a valid token or session is refused with `403` (`signed_in`).
    */
-  async login(body: AuthLoginBody, options?: RequestOptions): Promise<string> {
+  async login(body: AuthLoginBody, options?: RequestOptions): Promise<AuthTokens> {
     const response = await this.#caller.call(
       {
         operation: 'login',
@@ -246,13 +248,13 @@ export class FrontAuth {
       },
       options,
     );
-    return field<string>(response, 'token');
+    return response as AuthTokens;
   }
 
   /**
    * Sign out
    *
-   * Ends the member's server-side session and revokes every access token of the member issued until now, on all their devices. Delete the token from your app as well.
+   * Ends the member's server-side session and revokes every access token and every refresh token of the member issued until now, on all their devices. Delete the tokens from your app as well.
    */
   async logout(options?: RequestOptions): Promise<void> {
     await this.#caller.call(
@@ -282,6 +284,25 @@ export class FrontAuth {
       options,
     );
     return response as AuthMeResult;
+  }
+
+  /**
+   * Refresh the access token
+   *
+   * Exchanges a refresh token for a new access token and a new refresh token, so the member stays signed in without typing their password again. A refresh token serves once: keep the new one. A refresh token presented a second time ends the sign-in it belongs to, on every copy of it, and the member signs in again. It is valid for 30 days from the moment it is issued; signing out and changing the password revoke it. The access token that just expired may be sent along or not: it is ignored.
+   */
+  async refresh(body: AuthRefreshBody, options?: RequestOptions): Promise<AuthTokens> {
+    const response = await this.#caller.call(
+      {
+        operation: 'refreshToken',
+        method: 'POST',
+        path: '/auth/refresh',
+        auth: 'none',
+        body,
+      },
+      options,
+    );
+    return response as AuthTokens;
   }
 }
 

@@ -4,6 +4,16 @@ import type { ListingTag, Pagination } from '../shared.ts';
 
 export type { ListingTag, Pagination };
 
+/** An access token and the refresh token that renews it. */
+export interface AuthTokens {
+  /** Access token, sent as `Authorization: Bearer <token>`. */
+  token: string;
+  /** Refresh token for `POST /auth/refresh`, valid for 30 days and once. `null` on the few marketplaces that cannot keep refresh tokens: the access token then lasts 30 days. */
+  refresh_token: string | null;
+  /** Seconds until the access token expires: 3600, or 2592000 without a refresh token. */
+  expires_in: number;
+}
+
 /** A shopping cart and everything in it. A cart holds one order per vendor (several when the vendor's items differ in order type, currency or logistic category); each order holds the items bought from that vendor. Amounts are summed over the cart's orders, in the cart's currency. */
 export interface Cart {
   /** Always `Cart`. */

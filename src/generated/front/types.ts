@@ -1,6 +1,7 @@
 // Generated from front-api.yaml. Do not edit.
 
 import type {
+  AuthTokens,
   Cart,
   CartShippingRate,
   CatalogFacets,
@@ -165,6 +166,11 @@ export interface AuthMeResult {
   user?: User;
   /** Whether the member can create a listing now: their group lets them publish, the marketplace has not reached the number of listings its offer includes, and, unless they are a seller already, nor the number of sellers. Check it before showing a listing form: a creation refused for a cap answers `403` (`listings_cap_reached` or `sellers_cap_reached`). */
   can_create_listing?: boolean;
+}
+
+export interface AuthRefreshBody {
+  /** The refresh token returned by `POST /auth/login` or by the previous refresh. */
+  refresh_token: string;
 }
 
 export interface CartsAddItemBody {

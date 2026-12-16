@@ -8,7 +8,7 @@ const MARKETPLACE = 'https://goodkarma.mykreezalid.com';
 describe('Front API client', () => {
   it('signs a member in, then lists their orders a page at a time', async () => {
     const { fetch, sent } = fakeFetch(
-      { status: 200, body: { token: 'tok-claire' } },
+      { status: 200, body: { token: 'tok-claire', refresh_token: 'frt_claire', expires_in: 3600 } },
       {
         status: 200,
         body: {
@@ -19,10 +19,12 @@ describe('Front API client', () => {
     );
     const kreezalid = new Kreezalid({ baseUrl: MARKETPLACE, fetch });
 
-    const token = await kreezalid.front.auth.login({ email: 'claire.martin@example.com', password: 'Laine-recyclee-42' });
+    const tokens = await kreezalid.front.auth.login({ email: 'claire.martin@example.com', password: 'Laine-recyclee-42' });
     const page = await kreezalid.front.orders.list({ limit: 3 });
 
-    assert.equal(token, 'tok-claire');
+    assert.equal(tokens.token, 'tok-claire');
+    assert.equal(tokens.refresh_token, 'frt_claire');
+    assert.equal(tokens.expires_in, 3600);
     assert.equal(sent[0]?.url, `${MARKETPLACE}/front_api/v1/auth/login`);
     assert.equal(sent[1]?.url, `${MARKETPLACE}/front_api/v1/orders?limit=3`);
     assert.equal(sent[1]?.headers.authorization, 'Bearer tok-claire');
