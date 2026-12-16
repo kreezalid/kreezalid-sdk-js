@@ -288,7 +288,7 @@ export class AdminCheckout {
   /**
    * Confirm a payment authorization
    *
-   * Call it once your own checkout has authorized the customer's payment. The orders are marked as paid by authorization with your active payment gateway, the cart is closed, and the checkout is recorded with your transaction identifier. Only a cart that is not closed yet, or an order still in `draft`, can be confirmed.
+   * Call it once your own checkout has authorized the customer's payment. The orders are placed as the marketplace's own checkout places them: marked as paid by authorization with your active payment gateway, their stock taken, the customer and the vendor notified. The cart is closed, and the checkout is recorded with your transaction identifier. Only a cart that is not closed yet, or an order still in `draft`, can be confirmed.
    */
   async confirmPreauthorization(body: CheckoutConfirmPreauthorizationBody, options?: RequestOptions): Promise<CheckoutConfirmPreauthorizationResult> {
     const response = await this.#caller.call(
