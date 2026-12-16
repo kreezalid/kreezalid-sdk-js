@@ -193,6 +193,52 @@ export interface Category {
   children?: Category[];
 }
 
+/** Where the payment of a cart stands. Which fields are set depends on `status`. */
+export interface Checkout {
+  /** `ready`: the cart can be paid (GET). `blocked`: `blockers` says what stops it (GET). `requires_payment_method`: collect the card with Stripe.js using `payment.setup_intent_client_secret`, then call POST /carts/{url_key}/checkout/confirm. `requires_action`: the bank asks for 3-D Secure; run `stripe.handleNextAction()` with each `client_secret` of `payments`, then call the confirmation again without `payment_method`. `placed`: every order of the cart is placed; the cart is closed. */
+  status: 'ready' | 'blocked' | 'requires_payment_method' | 'requires_action' | 'placed';
+  /** The cart's key. */
+  url_key?: string;
+  /** What the buyer pays now, buyer fees included: the sum of the orders that have something to pay. Read from the orders by the server, never sent by the client. */
+  amount_due?: number;
+  currency?: string;
+  /** The orders: still to be paid (GET, POST /checkout), or placed by this call (`placed`, `requires_action`). */
+  orders?: Order[];
+  /** What the buyer accepts before paying: send the answers to POST /carts/{url_key}/checkout. */
+  terms?: {
+    marketplace?: {
+      /** Whether the marketplace's terms of service must be accepted (`accept_terms`). */
+      required?: boolean;
+      /** The marketplace's own text for the checkbox; it may contain HTML links. */
+      label?: string | null;
+    };
+    /** Sellers whose own terms of sale must each be accepted (`accept_seller_terms`). */
+    sellers?: {
+      seller_id?: number;
+      /** The seller's public name. */
+      seller?: string;
+      /** The seller's terms of sale. */
+      url?: string;
+    }[];
+  };
+  /** How to collect the card; `null` when there is nothing to pay. */
+  payment?: {
+    provider?: 'stripe';
+    /** The marketplace's Stripe publishable key, for `Stripe(publishable_key)`. */
+    publishable_key?: string;
+    /** Set by POST /carts/{url_key}/checkout: confirm it with `stripe.confirmCardSetup()`, then send its `payment_method` to the confirmation. */
+    setup_intent_client_secret?: string;
+  } | null;
+  /** What stops the payment (GET). */
+  blockers?: CheckoutBlocker[];
+  /** The card holds waiting for 3-D Secure (`requires_action`), one per order. */
+  payments?: {
+    order_id?: number;
+    /** For `stripe.handleNextAction({clientSecret})`. */
+    client_secret?: string;
+  }[];
+}
+
 /** An address saved in the signed-in member's address book, to reuse at checkout. */
 export interface CheckoutAddress {
   /** A saved address of the signed-in member. */
@@ -216,6 +262,20 @@ export interface CheckoutAddress {
   phone?: string | null;
 }
 
+/** Something that stops a cart from being paid. */
+export interface CheckoutBlocker {
+  /** `cart_empty`: nothing left to pay in the cart. `checkout_not_started`: call POST /carts/{url_key}/checkout first. `own_listing`: the buyer sells one of the listings. `seller_not_ready`: the seller cannot take orders yet. `listing_unavailable`: the listing is no longer for sale; remove the line. `insufficient_quantity`: the line asks for more than is in stock. `address_missing`: set the checkout address (PUT /carts/{url_key}/checkout-addresses/{id}). `shipping_country`: the delivery method does not ship to the address's country. `mixed_collection`: an order collects from two of a seller's shops. `capture_at_checkout`: the order is charged at once, which only the marketplace's own pages do. `payment_unavailable`: the marketplace does not take this payment outside its own pages. */
+  code: 'cart_empty' | 'checkout_not_started' | 'own_listing' | 'seller_not_ready' | 'listing_unavailable' | 'insufficient_quantity' | 'address_missing' | 'shipping_country' | 'mixed_collection' | 'capture_at_checkout' | 'payment_unavailable';
+  /** For the buyer. */
+  message: string;
+  /** The order it is about. */
+  order_id?: number;
+  /** The line it is about. */
+  order_item_id?: number;
+  /** The listing of that line. */
+  listing_id?: number;
+}
+
 /** The one error body of the Front API, whatever the route and the status. */
 export interface ErrorResponse {
   /** HTTP status code, repeated in the body. */
@@ -224,7 +284,7 @@ export interface ErrorResponse {
   /** Human-readable reason, for a person. Its wording may change: a program reads `error`. */
   message: string;
   /** Stable code of the error, for a program. */
-  error: 'bad_request' | 'invalid_token' | 'forbidden' | 'signed_in' | 'storefront_closed' | 'external_access_disabled' | 'invalid_storefront_key' | 'invalid_server_secret' | 'cross_site_request' | 'not_found' | 'feature_unavailable' | 'listings_cap_reached' | 'sellers_cap_reached' | 'method_not_allowed' | 'payload_too_large' | 'validation_failed' | 'invalid_credentials' | 'rate_limited' | 'server_error' | 'not_implemented' | 'service_unavailable';
+  error: 'bad_request' | 'invalid_token' | 'forbidden' | 'signed_in' | 'storefront_closed' | 'external_access_disabled' | 'invalid_storefront_key' | 'invalid_server_secret' | 'cross_site_request' | 'not_found' | 'feature_unavailable' | 'listings_cap_reached' | 'sellers_cap_reached' | 'checkout_blocked' | 'payment_failed' | 'method_not_allowed' | 'payload_too_large' | 'validation_failed' | 'invalid_credentials' | 'rate_limited' | 'server_error' | 'not_implemented' | 'service_unavailable';
   /** On a `422`: each field refused. */
   errors?: FieldError[];
   /** When the order type is refused: the order types the listing may take. */

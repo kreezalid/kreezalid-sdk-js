@@ -7,6 +7,7 @@ import type {
   CatalogFacets,
   CatalogListing,
   Category,
+  Checkout,
   CheckoutAddress,
   Listing,
   ListingAsset,
@@ -280,6 +281,20 @@ export interface CategoriesListQuery {
   limit?: number;
   /** Comma-separated list of the fields to return for each top-level category, for instance `id,title,children`. Other fields are left out. */
   fields?: string;
+}
+
+export interface CheckoutConfirmBody {
+  /** The card: the `payment_method` of the SetupIntent confirmed by Stripe.js. Leave it out to confirm again after 3-D Secure. */
+  payment_method?: string;
+}
+
+export interface CheckoutStartBody {
+  /** The buyer accepts the marketplace's terms of service. Required when `terms.marketplace.required` is true. */
+  accept_terms?: boolean;
+  /** Ids of the sellers whose terms of sale the buyer accepts: every seller of `terms.sellers`. */
+  accept_seller_terms?: number[];
+  /** A message from the buyer to the sellers, kept on each order. */
+  message?: string;
 }
 
 export interface CheckoutAddressesCreateBody {

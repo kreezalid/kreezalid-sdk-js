@@ -15,6 +15,7 @@ import type {
   CartShippingRate,
   CatalogListing,
   Category,
+  Checkout,
   CheckoutAddress,
   Listing,
   ListingAsset,
@@ -52,6 +53,8 @@ import type {
   CategoriesListQuery,
   CheckoutAddressesCreateBody,
   CheckoutAddressesUpdateBody,
+  CheckoutConfirmBody,
+  CheckoutStartBody,
   DirectoriesGetResult,
   ListingsCreateBody,
   ListingsCreateResult,
@@ -83,6 +86,7 @@ export class FrontApi {
   readonly carts: FrontCarts;
   readonly catalog: FrontCatalog;
   readonly categories: FrontCategories;
+  readonly checkout: FrontCheckout;
   readonly checkoutAddresses: FrontCheckoutAddresses;
   readonly directories: FrontDirectories;
   readonly listings: FrontListings;
@@ -96,6 +100,7 @@ export class FrontApi {
     this.carts = new FrontCarts(caller);
     this.catalog = new FrontCatalog(caller);
     this.categories = new FrontCategories(caller);
+    this.checkout = new FrontCheckout(caller);
     this.checkoutAddresses = new FrontCheckoutAddresses(caller);
     this.directories = new FrontDirectories(caller);
     this.listings = new FrontListings(caller);
@@ -586,6 +591,70 @@ export class FrontCategories {
       options,
     );
     return field<Category[]>(response, 'categories');
+  }
+}
+
+export class FrontCheckout {
+  readonly #caller: Caller;
+
+  constructor(caller: Caller) {
+    this.#caller = caller;
+  }
+
+  /**
+   * Pay a cart with the card collected by Stripe.js
+   *
+   * Holds each order's amount on the card, as the storefront does (one hold per seller's order), and places the orders whose hold succeeded. The amounts are read from the orders by the server. The answer is `placed` once every order is placed (the cart is then closed), or `requires_action` when the bank asks for 3-D Secure: run `stripe.handleNextAction({clientSecret})` for each of `payments`, then call this route again without `payment_method`. Calling it again is safe: an order already held is read again at Stripe, never held twice, and an order already placed stays as it is; on a closed cart, the answer is `placed`. After a refused card or an abandoned 3-D Secure, nothing is placed for that order and the cart stays open: send another `payment_method`.
+   */
+  async confirm(urlKey: string, body?: CheckoutConfirmBody, options?: RequestOptions): Promise<Checkout> {
+    const response = await this.#caller.call(
+      {
+        operation: 'confirmCartCheckout',
+        method: 'POST',
+        path: `/carts/${segment(urlKey)}/checkout/confirm`,
+        auth: 'required',
+        body,
+      },
+      options,
+    );
+    return field<Checkout>(response, 'checkout');
+  }
+
+  /**
+   * Read what a cart's payment needs
+   *
+   * Returns the amount to pay, read from the orders, the terms the buyer must accept, the Stripe publishable key, and what stops the payment (`blockers`), each with the order or line it is about. Nothing is changed. Requires the token of the member who owns the cart; a guest cart is attached to that member first.
+   */
+  async get(urlKey: string, options?: RequestOptions): Promise<Checkout> {
+    const response = await this.#caller.call(
+      {
+        operation: 'getCartCheckout',
+        method: 'GET',
+        path: `/carts/${segment(urlKey)}/checkout`,
+        auth: 'required',
+      },
+      options,
+    );
+    return field<Checkout>(response, 'checkout');
+  }
+
+  /**
+   * Start paying a cart
+   *
+   * Runs the storefront's checks, records the buyer's acceptance of the terms and starts the payment. An order with nothing to pay is placed at once; when nothing is left to pay, the answer is `placed` and the cart is closed. Otherwise the answer is `requires_payment_method`, with a SetupIntent secret: collect the card with `stripe.confirmCardSetup()`, then send its `payment_method` to POST /carts/{url_key}/checkout/confirm. Calling it again starts again, with a new SetupIntent.
+   */
+  async start(urlKey: string, body?: CheckoutStartBody, options?: RequestOptions): Promise<Checkout> {
+    const response = await this.#caller.call(
+      {
+        operation: 'startCartCheckout',
+        method: 'POST',
+        path: `/carts/${segment(urlKey)}/checkout`,
+        auth: 'required',
+        body,
+      },
+      options,
+    );
+    return field<Checkout>(response, 'checkout');
   }
 }
 
