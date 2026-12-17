@@ -332,7 +332,7 @@ export interface Listing {
   };
   /** Moderation status set by the marketplace: waiting (awaiting approval), approved, rejected or blocked. A listing is visible to buyers only when it is approved and published. */
   admin_status?: 'waiting' | 'approved' | 'rejected' | 'blocked';
-  /** Values of the listing attributes, keyed by attribute alias (see `GET /listings/attributes`). */
+  /** Values of the listing attributes, keyed by attribute alias (see `GET /listings/attributes`). An attribute required in the listing's category must have a value when the listing is created or moves to another category; on any other update, only the required attributes sent are checked. A missing value refuses the listing with HTTP 422, code `_required`. */
   attributes?: Record<string, unknown> | null;
   /** Category of the listing. Only `object` and `id` are always present. */
   category?: {

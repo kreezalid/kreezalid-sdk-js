@@ -2,12 +2,12 @@
 
 /** An attribute value that refused the listing. */
 export interface AttributeValueError {
-  /** `unknown_option`: the value is not an option of the attribute, and the attribute refuses such values. `option_not_added`: the attribute adds such values to its options, but this one could not be added. */
-  code?: 'unknown_option' | 'option_not_added';
+  /** `unknown_option`: the value is not an option of the attribute, and the attribute refuses such values. `option_not_added`: the attribute adds such values to its options, but this one could not be added. `_required`: the attribute is required in the listing's category and has no value. */
+  code?: 'unknown_option' | 'option_not_added' | '_required';
   /** Alias of the attribute. */
   attribute?: string;
-  /** The value sent. */
-  value?: string;
+  /** The value sent, null for a required attribute without value. */
+  value?: string | null;
   message?: string;
   /** Title of the option nearest to the value, when one is near enough to be a likely typo. */
   closest?: string | null;
