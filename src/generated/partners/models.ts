@@ -30,6 +30,8 @@ export interface ErrorResponse {
   message?: string;
   /** The path that was requested. */
   url?: string;
+  /** Stable code of a refusal, for a program; sent with some `403` only. `partners_api_disabled`: the Partners API is not enabled on the marketplace. `seller_not_allowed`: the marketplace does not allow your vendor account on the Partners API. */
+  error?: string;
 }
 
 export interface Listing {
