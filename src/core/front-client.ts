@@ -1,6 +1,7 @@
 import { FrontApi, frontApi } from '../generated/front/api.ts';
 import { apiAddress } from './address.ts';
-import type { AuthenticationError } from './errors.ts';
+import { type AuthenticationError, BrowserNotAllowedError } from './errors.ts';
+import { isBrowser } from './key-clients.ts';
 import type { HttpMethod, OperationAuth } from './operation.ts';
 import { FrontSession } from './session.ts';
 import { type TokenStoreOption, resolveTokenStore } from './tokens.ts';
@@ -24,6 +25,25 @@ export interface FrontOptions {
   timeout?: number;
   /** Sent with every request, such as `Accept-Language`. */
   headers?: Record<string, string>;
+  /**
+   * One of the marketplace's storefront keys (`sfk_…`), sent in `X-Storefront-Key`. An
+   * external front needs it: a call with a member's token, or from another origin than the
+   * marketplace's. It is public: it may ship in a browser bundle.
+   */
+  storefrontKey?: string;
+  /**
+   * The marketplace's server secret (`sfs_…`), sent in `X-Storefront-Secret`, for a front
+   * rendered on a server: with it, the API believes `visitorIp`. Never in a browser: the
+   * client refuses to be built there with it.
+   */
+  serverSecret?: string;
+  /**
+   * The IP address of the visitor this client serves, sent in `X-Storefront-Visitor-IP` with
+   * the server secret: rate limits and failed sign-ins are then counted per visitor. Take it
+   * from your hosting platform, not from a header the visitor writes. Ignored without
+   * `serverSecret`.
+   */
+  visitorIp?: string;
 }
 
 export interface RawRequest {
@@ -40,12 +60,17 @@ export class FrontClient extends FrontApi {
   readonly #session: FrontSession;
 
   constructor(options: FrontOptions) {
+    if (options.serverSecret !== undefined && isBrowser()) {
+      throw new BrowserNotAllowedError(
+        'The server secret lets its holder speak for any visitor: create this client on your server, or drop serverSecret.',
+      );
+    }
     const transport = new Transport({
       baseUrl: apiAddress(options.baseUrl, frontApi.basePath),
       fetch: options.fetch,
       retry: options.retry,
       timeout: options.timeout,
-      headers: options.headers,
+      headers: { ...options.headers, ...storefrontHeaders(options) },
     });
     const session = new FrontSession(transport, {
       store: resolveTokenStore(options.tokenStore),
@@ -66,4 +91,19 @@ export class FrontClient extends FrontApi {
       options,
     )) as T;
   }
+}
+
+/** The headers that tell the API which front calls. */
+function storefrontHeaders(options: FrontOptions): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (options.storefrontKey !== undefined && options.storefrontKey !== '') {
+    headers['X-Storefront-Key'] = options.storefrontKey;
+  }
+  if (options.serverSecret !== undefined && options.serverSecret !== '') {
+    headers['X-Storefront-Secret'] = options.serverSecret;
+    if (options.visitorIp !== undefined && options.visitorIp !== '') {
+      headers['X-Storefront-Visitor-IP'] = options.visitorIp;
+    }
+  }
+  return headers;
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { AuthenticationError, FrontClient, Kreezalid, KreezalidError } from '../src/index.ts';
+import { AuthenticationError, BrowserNotAllowedError, FrontClient, Kreezalid, KreezalidError } from '../src/index.ts';
 import { fakeFetch, frontError } from './helpers.ts';
 
 const MARKETPLACE = 'https://goodkarma.mykreezalid.com';
@@ -77,6 +77,32 @@ describe('Front API client', () => {
     await assert.rejects(front.auth.me(), AuthenticationError);
 
     assert.deepEqual(expired, ['invalid_token']);
+  });
+
+  it('sends the storefront key, and the server secret with the visitor\'s address', async () => {
+    const { fetch, sent } = fakeFetch({ status: 200, body: { categories: [] } }, { status: 200, body: { categories: [] } });
+    const key = 'sfk_0123456789abcdef0123456789abcdef01234567';
+
+    await new FrontClient({ baseUrl: MARKETPLACE, fetch, storefrontKey: key, visitorIp: '198.51.100.7' }).categories.list();
+    await new FrontClient({ baseUrl: MARKETPLACE, fetch, storefrontKey: key, serverSecret: 'sfs_secret', visitorIp: '198.51.100.7' }).categories.list();
+
+    assert.equal(sent[0]?.headers['x-storefront-key'], key);
+    assert.equal(sent[0]?.headers['x-storefront-visitor-ip'], undefined, 'the address is not believed without the secret');
+    assert.equal(sent[1]?.headers['x-storefront-secret'], 'sfs_secret');
+    assert.equal(sent[1]?.headers['x-storefront-visitor-ip'], '198.51.100.7');
+  });
+
+  it('refuses the server secret in a browser', () => {
+    const scope = globalThis as { window?: unknown; document?: unknown };
+    scope.window = {};
+    scope.document = {};
+    try {
+      assert.throws(() => new FrontClient({ baseUrl: MARKETPLACE, serverSecret: 'sfs_secret' }), BrowserNotAllowedError);
+      assert.doesNotThrow(() => new FrontClient({ baseUrl: MARKETPLACE, storefrontKey: 'sfk_public' }));
+    } finally {
+      delete scope.window;
+      delete scope.document;
+    }
   });
 
   it('calls an operation it does not cover with request()', async () => {
