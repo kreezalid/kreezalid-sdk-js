@@ -32,6 +32,7 @@ import type {
   WishlistItem,
 } from './models.ts';
 import type {
+  AccountActivateBody,
   AccountChangePasswordBody,
   AccountCreateBody,
   AccountCreateQuery,
@@ -118,6 +119,24 @@ export class FrontAccount {
   }
 
   /**
+   * Activate an account
+   *
+   * Activates a member account with the token of the confirmation link emailed by `POST /account/create`, on a marketplace that requires email confirmation. A token works once and is valid for 7 days. The member is not signed in: sign in afterwards with `POST /auth/login`. A welcome email is sent, as on the marketplace's own page.
+   */
+  async activate(body: AccountActivateBody, options?: RequestOptions): Promise<void> {
+    await this.#caller.call(
+      {
+        operation: 'activateAccount',
+        method: 'POST',
+        path: '/account/activate',
+        auth: 'none',
+        body,
+      },
+      options,
+    );
+  }
+
+  /**
    * Change the signed-in member's password
    *
    * Replaces the signed-in member's password with the one you send, once `current_password` matches the password in force. The access tokens issued before are revoked, and the member is signed out of the storefront.
@@ -138,7 +157,7 @@ export class FrontAccount {
   /**
    * Create a member account
    *
-   * Registers a new member with an email address and a password, then sends a welcome email. When the marketplace requires email confirmation, the account stays inactive (and cannot sign in) until the member opens the confirmation link sent by email. Accounts registered with an email domain the marketplace refuses are created blocked. Send `group_id` to choose the member group; without `account_type`, it is derived from the group (`individual` by default). Only the fields below are written: any other field is ignored. Sign in afterwards with `POST /auth/login`: this endpoint does not return a token. It only works for a visitor who is not signed in: a request that already carries a valid token or session is refused with `403` (`signed_in`).
+   * Registers a new member with an email address and a password, then sends a welcome email. When the marketplace requires email confirmation, the account stays inactive (and cannot sign in) until the member opens the confirmation link sent by email. When the request carries a storefront key whose site address the marketplace set (Settings › API › Front API), that link leads to `<site>/activate-account?token=…` on your site, which sends the token to `POST /account/activate`; otherwise to the marketplace's own page. Accounts registered with an email domain the marketplace refuses are created blocked. Send `group_id` to choose the member group; without `account_type`, it is derived from the group (`individual` by default). Only the fields below are written: any other field is ignored. Sign in afterwards with `POST /auth/login`: this endpoint does not return a token. It only works for a visitor who is not signed in: a request that already carries a valid token or session is refused with `403` (`signed_in`).
    */
   async create(body: AccountCreateBody, query?: AccountCreateQuery, options?: RequestOptions): Promise<User> {
     const response = await this.#caller.call(
@@ -177,7 +196,7 @@ export class FrontAccount {
   /**
    * Request a password reset
    *
-   * Emails the member a link to choose a new password. The link carries a single-use token, valid for one hour, to send to `POST /account/reset-password`. It only works for a visitor who is not signed in: a request that already carries a valid token or session is refused with `403` (`signed_in`).
+   * Emails the member a link to choose a new password. The link carries a single-use token, valid for one hour, to send to `POST /account/reset-password`. When the request carries a storefront key whose site address the marketplace set (Settings › API › Front API), the link leads to `<site>/reset-password?token=…&email=…` on your site; otherwise to the marketplace's own page. It only works for a visitor who is not signed in: a request that already carries a valid token or session is refused with `403` (`signed_in`).
    */
   async requestPasswordReset(body: AccountRequestPasswordResetBody, options?: RequestOptions): Promise<void> {
     await this.#caller.call(
@@ -294,7 +313,7 @@ export class FrontAuth {
   /**
    * Refresh the access token
    *
-   * Exchanges a refresh token for a new access token and a new refresh token, so the member stays signed in without typing their password again. A refresh token serves once: keep the new one. A refresh token presented a second time ends the sign-in it belongs to, on every copy of it, and the member signs in again. It is valid for 30 days from the moment it is issued; signing out and changing the password revoke it. The access token that just expired may be sent along or not: it is ignored.
+   * Exchanges a refresh token for a new access token and a new refresh token, so the member stays signed in without typing their password again. A refresh token serves once: keep the new one. A refresh token presented again more than 30 seconds after it served ends the sign-in it belongs to, on every copy of it, and the member signs in again. Within those 30 seconds it is answered with another pair of the same sign-in: the requests a server-rendered front sends at the same time can all renew the token. It is valid for 30 days from the moment it is issued; signing out and changing the password revoke it. The access token that just expired may be sent along or not: it is ignored.
    */
   async refresh(body: AuthRefreshBody, options?: RequestOptions): Promise<AuthTokens> {
     const response = await this.#caller.call(

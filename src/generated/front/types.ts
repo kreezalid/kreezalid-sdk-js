@@ -25,6 +25,11 @@ import type {
   WishlistItem,
 } from './models.ts';
 
+export interface AccountActivateBody {
+  /** Token from the confirmation link. */
+  token: string;
+}
+
 export interface AccountChangePasswordBody {
   /** The password in force. */
   current_password: string;
