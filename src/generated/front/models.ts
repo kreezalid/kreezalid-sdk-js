@@ -909,7 +909,7 @@ export interface PublicUser {
   object?: string;
   /** Unique identifier of the member. */
   id?: number;
-  /** Name shown to other members, built from the member's details according to the marketplace's display settings. */
+  /** Name shown to other members, built from the member's details according to the marketplace's display settings. Plain text, not HTML: escape it where a page prints it. */
   public_name?: string;
   /** URL of the member's profile picture. */
   avatar?: string | null;
@@ -1003,7 +1003,7 @@ export interface User {
   first_name?: string | null;
   last_name?: string | null;
   username?: string | null;
-  /** Name shown to other members, built from the member's details according to the marketplace's display settings. */
+  /** Name shown to other members, built from the member's details according to the marketplace's display settings. Plain text, not HTML: escape it where a page prints it. */
   public_name?: string;
   business_name?: string | null;
   email?: string;

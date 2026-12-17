@@ -336,6 +336,7 @@ export interface CheckoutAddressesUpdateBody {
 export interface DirectoriesGetResult {
   object?: string;
   id?: number;
+  /** Name shown to other members. Plain text, not HTML: escape it where a page prints it. */
   public_name?: string;
   /** URL of the member's profile picture. */
   avatar?: string | null;
