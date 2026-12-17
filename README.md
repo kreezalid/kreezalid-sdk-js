@@ -49,6 +49,23 @@ const orders = await kreezalid.partners.orders.list({ status: ['accepted'] });
 
 `list()` reads one page; `iterate()` reads them all, one request per page, and hands over each item once.
 
+A storefront rendered on a server, with one client per incoming request. The member's tokens live in an `httpOnly` cookie that the page's scripts cannot read; an expired access token is renewed with the refresh token, once, and the call sent again:
+
+```ts
+import { FrontClient, cookieStore } from '@kreezalid/sdk/front';
+
+const front = new FrontClient({
+  baseUrl: 'https://goodkarma.mykreezalid.com',
+  storefrontKey: process.env.KREEZALID_STOREFRONT_KEY,   // public: identifies your front
+  serverSecret: process.env.KREEZALID_SERVER_SECRET,     // server only: refused in a browser
+  visitorIp: request.ip,                                 // believed with the secret only
+  tokenStore: cookieStore(request, response),
+  onSessionExpired: () => redirectToSignIn(),
+});
+```
+
+Several requests of one page renew the same expired token at once: the API accepts a refresh token sent again within 30 seconds, so none of them signs the member out.
+
 ## Layout
 
 | Path | Content |

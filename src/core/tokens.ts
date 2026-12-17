@@ -1,7 +1,7 @@
 // Where the Front API session of a member is kept between calls.
 //
-// A store holds one opaque string. Today it is the access token itself; once the API
-// renews tokens, it will also carry the renewal token, so a store must not read it.
+// A store holds one opaque string: the access token and the refresh token that renews it,
+// written by the client. A store keeps it as it is and never reads it.
 
 export interface TokenStore {
   get(): string | null | undefined | Promise<string | null | undefined>;
@@ -44,7 +44,7 @@ export interface CookieOptions {
   /** Default `/`. */
   path?: string;
   domain?: string;
-  /** Seconds. Default 30 days, the lifetime of a Front API token. */
+  /** Seconds. Default 30 days, the lifetime of a Front API refresh token. */
   maxAge?: number;
   /** Default true. Browsers accept a secure cookie on http://localhost, not on another plain-HTTP address. */
   secure?: boolean;

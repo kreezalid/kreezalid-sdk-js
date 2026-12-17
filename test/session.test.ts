@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { AuthenticationError, PermissionError } from '../src/core/errors.ts';
 import type { Call } from '../src/core/operation.ts';
-import { FrontSession, type Renew } from '../src/core/session.ts';
+import { FrontSession } from '../src/core/session.ts';
 import { memoryStore } from '../src/core/tokens.ts';
 import { Transport } from '../src/core/transport.ts';
 import { type Reply, type Sent, fakeClock, fakeFetch, frontError } from './helpers.ts';
@@ -14,7 +14,7 @@ const logout: Call = { operation: 'logout', method: 'DELETE', path: '/auth/logou
 const me: Call = { operation: 'getMe', method: 'GET', path: '/auth/me', auth: 'required' };
 const cart: Call = { operation: 'getCart', method: 'GET', path: '/carts/k7Qz', auth: 'optional' };
 
-function session(replies: (Reply | ((sent: Sent) => Reply))[], options: { token?: string; renew?: Renew } = {}) {
+function session(replies: (Reply | ((sent: Sent) => Reply))[], options: { token?: string } = {}) {
   const { fetch, sent } = fakeFetch(...replies);
   const store = memoryStore(options.token);
   const expired: AuthenticationError[] = [];
@@ -23,7 +23,6 @@ function session(replies: (Reply | ((sent: Sent) => Reply))[], options: { token?
     onSessionExpired: (error) => {
       expired.push(error);
     },
-    renew: options.renew,
   });
   return { front, sent, store, expired };
 }
@@ -115,33 +114,41 @@ describe('a refused token', () => {
   });
 });
 
-// The Front API has no renewal route yet: these tests hold the place the client will
-// fill once it has one, with a renewal function of their own.
 describe('renewal of a refused token', () => {
+  const pair = (token: string, refresh: string) => JSON.stringify({ token, refresh_token: refresh });
+  const isRefresh = (sent: Sent) => sent.url.endsWith('/auth/refresh');
+
+  it('keeps the pair of a sign-in', async () => {
+    const { front, store } = session([{ status: 200, body: { token: 'tok-claire', refresh_token: 'frt_claire', expires_in: 3600 } }]);
+    await front.call(login);
+    assert.equal(store.get(), pair('tok-claire', 'frt_claire'));
+  });
+
   it('renews once for calls refused together, then sends each again with the new token', async () => {
-    let renewals = 0;
-    const renew: Renew = async () => {
-      renewals++;
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      return 'tok-renewed';
+    let refreshes = 0;
+    const answer = (sent: Sent): Reply => {
+      if (isRefresh(sent)) {
+        refreshes++;
+        assert.deepEqual(sent.body, { refresh_token: 'frt_old' });
+        assert.equal(sent.headers.authorization, undefined);
+        return { status: 200, body: { token: 'tok-renewed', refresh_token: 'frt_new', expires_in: 3600 } };
+      }
+      return sent.headers.authorization === 'Bearer tok-renewed' ? { status: 200, body: { user: { id: 4242 } } } : frontError(401, 'invalid_token');
     };
-    const answer = (sent: Sent): Reply =>
-      sent.headers.authorization === 'Bearer tok-renewed' ? { status: 200, body: { user: { id: 4242 } } } : frontError(401, 'invalid_token');
-    const { front, store, expired, sent } = session([answer, answer, answer, answer, answer, answer], { token: 'tok-expired', renew });
+    const { front, store, expired, sent } = session(Array(7).fill(answer), { token: pair('tok-expired', 'frt_old') });
 
     const results = await Promise.all([front.call(me), front.call(me), front.call(me)]);
 
-    assert.equal(renewals, 1);
+    assert.equal(refreshes, 1);
     assert.equal(results.length, 3);
-    assert.equal(store.get(), 'tok-renewed');
+    assert.equal(store.get(), pair('tok-renewed', 'frt_new'));
     assert.equal(expired.length, 0);
     assert.equal(sent.filter((request) => request.headers.authorization === 'Bearer tok-renewed').length, 3);
   });
 
-  it('ends the session once when the renewal fails', async () => {
-    const renew: Renew = async () => null;
+  it('ends the session once when the renewal is refused', async () => {
     const refused = frontError(401, 'invalid_token');
-    const { front, store, expired } = session([refused, refused], { token: 'tok-expired', renew });
+    const { front, store, expired } = session([refused, refused, refused], { token: pair('tok-expired', 'frt_old') });
 
     const results = await Promise.allSettled([front.call(me), front.call(me)]);
 
@@ -152,10 +159,28 @@ describe('renewal of a refused token', () => {
 
   it('ends the session when the renewed token is refused too', async () => {
     const refused = frontError(401, 'invalid_token');
-    const { front, store, expired } = session([refused, refused], { token: 'tok-expired', renew: async () => 'tok-renewed' });
+    const { front, store, expired } = session(
+      [refused, { status: 200, body: { token: 'tok-renewed', refresh_token: 'frt_new' } }, refused],
+      { token: pair('tok-expired', 'frt_old') },
+    );
 
     await assert.rejects(front.call(me), AuthenticationError);
     assert.equal(store.get(), null);
     assert.equal(expired.length, 1);
+  });
+
+  it('does not try to renew a token kept alone', async () => {
+    const { front, sent, expired } = session([frontError(401, 'invalid_token')], { token: 'tok-thirty-days' });
+
+    await assert.rejects(front.call(me), AuthenticationError);
+    assert.equal(sent.length, 1, 'no call to /auth/refresh');
+    assert.equal(expired.length, 1);
+  });
+
+  it('keeps the pair of a refresh the app makes itself', async () => {
+    const refresh: Call = { operation: 'refreshToken', method: 'POST', path: '/auth/refresh', auth: 'none', body: { refresh_token: 'frt_old' } };
+    const { front, store } = session([{ status: 200, body: { token: 'tok-new', refresh_token: 'frt_new' } }], { token: pair('tok-old', 'frt_old') });
+    await front.call(refresh);
+    assert.equal(store.get(), pair('tok-new', 'frt_new'));
   });
 });
