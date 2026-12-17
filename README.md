@@ -66,6 +66,15 @@ const front = new FrontClient({
 
 Several requests of one page renew the same expired token at once: the API accepts a refresh token sent again within 30 seconds, so none of them signs the member out.
 
+A page rendered on the server often cannot set a cookie (React Server Components): renew before the access token expires, where the response can carry the cookie, such as a middleware:
+
+```ts
+const expiresAt = await front.sessionExpiresAt();
+if (expiresAt !== null && expiresAt - Date.now() / 1000 < 120) {
+  await front.renewSession(); // false when the refresh token was refused: the member signs in again
+}
+```
+
 ## Layout
 
 | Path | Content |

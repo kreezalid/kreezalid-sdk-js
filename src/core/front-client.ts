@@ -81,6 +81,25 @@ export class FrontClient extends FrontApi {
   }
 
   /**
+   * When the member's access token expires, in seconds since the epoch; null when no member
+   * is signed in or the API gave no lifetime.
+   */
+  async sessionExpiresAt(): Promise<number | null> {
+    return this.#session.expiresAt();
+  }
+
+  /**
+   * Renews the member's tokens now, before the access token expires. A call refused with an
+   * expired token already renews on its own; renew in advance where a refused call could not
+   * keep the new tokens, such as a server rendering a page that cannot set a cookie. True
+   * when renewed; false when no member is signed in, or when the refresh token was refused,
+   * which ends the session and runs `onSessionExpired`.
+   */
+  async renewSession(): Promise<boolean> {
+    return this.#session.renew();
+  }
+
+  /**
    * Calls an operation the SDK does not cover yet, with the same token, retries and
    * errors. `path` is relative to the API: `/categories`, not `/front_api/v1/categories`.
    */

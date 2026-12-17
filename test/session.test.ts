@@ -121,7 +121,10 @@ describe('renewal of a refused token', () => {
   it('keeps the pair of a sign-in', async () => {
     const { front, store } = session([{ status: 200, body: { token: 'tok-claire', refresh_token: 'frt_claire', expires_in: 3600 } }]);
     await front.call(login);
-    assert.equal(store.get(), pair('tok-claire', 'frt_claire'));
+    const kept = JSON.parse(String(store.get()));
+    assert.equal(kept.token, 'tok-claire');
+    assert.equal(kept.refresh_token, 'frt_claire');
+    assert.equal(typeof kept.expires_at, 'number');
   });
 
   it('renews once for calls refused together, then sends each again with the new token', async () => {
@@ -141,7 +144,7 @@ describe('renewal of a refused token', () => {
 
     assert.equal(refreshes, 1);
     assert.equal(results.length, 3);
-    assert.equal(store.get(), pair('tok-renewed', 'frt_new'));
+    assert.equal(JSON.parse(String(store.get())).refresh_token, 'frt_new');
     assert.equal(expired.length, 0);
     assert.equal(sent.filter((request) => request.headers.authorization === 'Bearer tok-renewed').length, 3);
   });
@@ -182,5 +185,40 @@ describe('renewal of a refused token', () => {
     const { front, store } = session([{ status: 200, body: { token: 'tok-new', refresh_token: 'frt_new' } }], { token: pair('tok-old', 'frt_old') });
     await front.call(refresh);
     assert.equal(store.get(), pair('tok-new', 'frt_new'));
+  });
+
+  it('renews in advance, and says when the access token expires', async () => {
+    const before = Math.floor(Date.now() / 1000);
+    const { front, store, sent } = session([
+      { status: 200, body: { token: 'tok-claire', refresh_token: 'frt_claire', expires_in: 3600 } },
+      { status: 200, body: { token: 'tok-next', refresh_token: 'frt_next', expires_in: 3600 } },
+    ]);
+    await front.call(login);
+    const expiresAt = await front.expiresAt();
+    assert.ok(expiresAt !== null && expiresAt >= before + 3600 && expiresAt <= before + 3601);
+
+    assert.equal(await front.renew(), true);
+    assert.deepEqual(sent[1]?.body, { refresh_token: 'frt_claire' });
+    assert.equal(JSON.parse(String(store.get())).token, 'tok-next');
+  });
+
+  it('keeps the session when the network fails during a renewal, and ends it when the API refuses', async () => {
+    const { front, store, expired } = session([new TypeError('fetch failed'), frontError(401, 'invalid_token')], {
+      token: pair('tok-claire', 'frt_claire'),
+    });
+
+    await assert.rejects(front.renew());
+    assert.equal(JSON.parse(String(store.get())).token, 'tok-claire');
+    assert.equal(expired.length, 0);
+
+    assert.equal(await front.renew(), false);
+    assert.equal(store.get(), null);
+    assert.equal(expired.length, 1);
+  });
+
+  it('has nothing to renew without a refresh token', async () => {
+    const { front, sent } = session([], { token: 'tok-thirty-days' });
+    assert.equal(await front.renew(), false);
+    assert.equal(sent.length, 0);
   });
 });

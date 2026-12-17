@@ -8,6 +8,8 @@ export interface Credentials {
   token: string;
   /** Null where the marketplace gives a 30-day access token alone. */
   refreshToken: string | null;
+  /** When the access token expires, in seconds since the epoch; null when unknown. */
+  expiresAt: number | null;
 }
 
 export interface SessionOptions {
@@ -73,6 +75,33 @@ export class FrontSession implements Caller {
     }
   }
 
+  /** When the member's access token expires, in seconds since the epoch; null when unknown or signed out. */
+  async expiresAt(): Promise<number | null> {
+    return (await this.#read())?.expiresAt ?? null;
+  }
+
+  /**
+   * Renews the pair now, before the access token expires: a server that cannot write its
+   * cookie while it renders a page renews in advance, where it can. True when renewed;
+   * false when there is nothing to renew, or when the API refused the refresh token, which
+   * ends the session. A network failure is thrown and leaves the session as it was.
+   */
+  async renew(): Promise<boolean> {
+    const held = await this.#read();
+    if (held === null || held.refreshToken === null) {
+      return false;
+    }
+    const renewed = await this.#renewOnce(held);
+    if (renewed === null) {
+      await this.#expire(
+        held.token,
+        new AuthenticationError({ status: 401, code: 'invalid_token', message: 'The refresh token was refused: sign in again.' }),
+      );
+      return false;
+    }
+    return true;
+  }
+
   async #send(call: Call, token: string | null, options: RequestOptions | undefined): Promise<unknown> {
     const headers: Record<string, string> = token === null ? {} : { Authorization: `Bearer ${token}` };
     const response = await this.#transport.send(
@@ -108,7 +137,13 @@ export class FrontSession implements Caller {
     }
     if (this.#renewal === null || this.#renewal.refused !== refused.token) {
       const promise = this.#renew(refused.refreshToken)
-        .catch(() => null)
+        // A refused refresh token ends the session; a network failure does not.
+        .catch((error: unknown) => {
+          if (error instanceof AuthenticationError) {
+            return null;
+          }
+          throw error;
+        })
         .then(async (renewed) => {
           if (renewed !== null) {
             await this.#store.set(serialize(renewed));
@@ -158,7 +193,17 @@ function credentialsOf(body: unknown): Credentials | null {
   return {
     token: fields.token,
     refreshToken: typeof fields.refresh_token === 'string' && fields.refresh_token !== '' ? fields.refresh_token : null,
+    expiresAt: expiryOf(body),
   };
+}
+
+/** `expires_at` as kept in a store, or `expires_in` counted from now as the API sends it. */
+function expiryOf(body: unknown): number | null {
+  const fields = body as { expires_at?: unknown; expires_in?: unknown };
+  if (typeof fields.expires_at === 'number') {
+    return fields.expires_at;
+  }
+  return typeof fields.expires_in === 'number' ? Math.floor(Date.now() / 1000) + fields.expires_in : null;
 }
 
 /**
@@ -177,11 +222,11 @@ export function parse(value: string | null): Credentials | null {
       return null;
     }
   }
-  return { token: value, refreshToken: null };
+  return { token: value, refreshToken: null, expiresAt: null };
 }
 
 export function serialize(credentials: Credentials): string {
   return credentials.refreshToken === null
     ? credentials.token
-    : JSON.stringify({ token: credentials.token, refresh_token: credentials.refreshToken });
+    : JSON.stringify({ token: credentials.token, refresh_token: credentials.refreshToken, expires_at: credentials.expiresAt ?? undefined });
 }
