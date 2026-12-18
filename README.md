@@ -64,7 +64,7 @@ const front = new FrontClient({ baseUrl: 'https://goodkarma.mykreezalid.com', to
 
 A marketplace with its own domain is called on that domain.
 
-Each API describes its resources in its own way, so a type belongs to its API: `Front.Listing`, `Admin.Listing` and `Partners.Listing` are three types, as are `Order`, `User` and `Variant`. Types the APIs write identically, such as `Pagination`, are shared.
+Each API describes its resources in its own way, so a type belongs to its API: `Front.Listing`, `Admin.Listing` and `Partners.Listing` are three types, as are `Order`, `User` and the variants: `Front.ListingVariant`, `Admin.Variant` and `Partners.Variant`. Types the APIs write identically, such as `Pagination`, are shared.
 
 ```ts
 import type { Admin, Front } from '@kreezalid/sdk';
