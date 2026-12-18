@@ -44,7 +44,7 @@ export interface Listing {
   attributes?: Record<string, unknown>;
   category?: Category;
   /** Category's unique identifier */
-  category_id: number;
+  category_id?: number;
   city?: string | null;
   country?: string | null;
   cover?: string | null;
@@ -58,7 +58,7 @@ export interface Listing {
   min_qty?: number | null;
   medias?: string;
   /** Order type's unique identifier */
-  order_type_id: number;
+  order_type_id?: number;
   price?: number | null;
   price_unit?: number | null;
   price_with_currency?: string;
@@ -83,7 +83,7 @@ export interface Listing {
   store_external_id?: string | null;
   supplier?: User;
   /** Supplier's unique identifier */
-  supplier_id: number;
+  supplier_id?: number;
   /** Tags of the listing (the Listing tags app), in the order of the marketplace's list of tags. Read: one object per tag, offline tags included (`online` is false for them: the marketplace has not accepted them yet, and they are not shown on the storefront); an empty array when the app is off. Write: tag identifiers, tag terms, or the objects as read (their `id` is used); a single value on its own is accepted too. A term matches a tag whatever its case or accents, and so does the former term of a renamed tag; a term that matches no tag creates the tag offline, until the marketplace accepts it. An identifier that matches no tag is ignored. On update, sending `tags` replaces all the tags of the listing, and an empty array removes them; omit the field to leave them untouched. */
   tags?: (ListingTag | number | string)[];
   title: string;
