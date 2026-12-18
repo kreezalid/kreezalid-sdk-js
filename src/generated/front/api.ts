@@ -788,12 +788,12 @@ export class FrontDirectories {
    *
    * Returns the public profile of a member: name, picture, member group and store presentation. Works without an access token.
    */
-  async get(userId: number, options?: RequestOptions): Promise<DirectoriesGetResult> {
+  async get(userKey: string, options?: RequestOptions): Promise<DirectoriesGetResult> {
     const response = await this.#caller.call(
       {
         operation: 'getDirectoryUser',
         method: 'GET',
-        path: `/directories/${segment(userId)}`,
+        path: `/directories/${segment(userKey)}`,
         auth: 'optional',
       },
       options,
@@ -1231,14 +1231,14 @@ export class FrontReviews {
   /**
    * List the reviews a member received
    *
-   * Returns the public reviews about a member, newest first: by default the reviews the member received as a vendor, or with `as=customer` the reviews of the orders the member placed. Reviews written by the member are left out. Each party of a review comes as their public profile. The list is not paginated: `limit` caps its length. Works without an access token. An unknown member, or one hidden from visitors, has no reviews.
+   * Returns the public reviews about a member, newest first: by default the reviews the member received as a vendor, or with `as=customer` the reviews of the orders the member placed. Reviews written by the member are left out. Each party of a review comes as their public profile. The list is not paginated: `limit` caps its length. Works without an access token. An unknown member, or one hidden from visitors, has no reviews; so has a numeric `id`, which is not accepted.
    */
-  async listForUser(userId: number, query?: ReviewsListForUserQuery, options?: RequestOptions): Promise<Review[]> {
+  async listForUser(userKey: string, query?: ReviewsListForUserQuery, options?: RequestOptions): Promise<Review[]> {
     const response = await this.#caller.call(
       {
         operation: 'listUserReviews',
         method: 'GET',
-        path: `/reviews/user/${segment(userId)}`,
+        path: `/reviews/user/${segment(userKey)}`,
         auth: 'optional',
         query,
       },

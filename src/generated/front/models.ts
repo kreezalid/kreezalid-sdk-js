@@ -909,6 +909,8 @@ export interface PublicUser {
   object?: string;
   /** Unique identifier of the member. */
   id?: number;
+  /** Key of the member's public profile: what `GET /directories/{user_key}` and `GET /reviews/user/{user_key}` take, and the segment after `/s/` in `profile_url`. Not guessable, unlike `id`. `null` when the member has no public profile page. */
+  key?: string | null;
   /** Name shown to other members, built from the member's details according to the marketplace's display settings. Plain text, not HTML: escape it where a page prints it. */
   public_name?: string;
   /** URL of the member's profile picture. */
@@ -996,6 +998,8 @@ export interface User {
   object?: string;
   /** Unique identifier of the member. */
   id?: number;
+  /** Key of the member's public profile: what `GET /directories/{user_key}` and `GET /reviews/user/{user_key}` take, and the segment after `/s/` in `profile_url`. Not guessable, unlike `id`. `null` when the member has no public profile page. */
+  key?: string | null;
   /** Identifier of the member in your own system, if you set one. */
   external_id?: string | null;
   /** Legal form of the member. */

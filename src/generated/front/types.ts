@@ -341,6 +341,8 @@ export interface CheckoutAddressesUpdateBody {
 export interface DirectoriesGetResult {
   object?: string;
   id?: number;
+  /** Key of the member's public profile, as in the request. */
+  key?: string;
   /** Name shown to other members. Plain text, not HTML: escape it where a page prints it. */
   public_name?: string;
   /** URL of the member's profile picture. */
