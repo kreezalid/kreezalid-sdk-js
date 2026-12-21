@@ -12,10 +12,12 @@ import {
 import type {
   Listing,
   ListingCreateResult,
+  ListingInput,
   Order,
   Pagination,
   ShippingRates,
   Store,
+  StoreInput,
   StoreWriteResult,
 } from './models.ts';
 import type {
@@ -65,7 +67,7 @@ export class PartnersListings {
    *
    * Creates several listings in one call. Send a JSON array of listings: each one follows exactly the rules of `POST /listings` and is created, or refused, on its own. The response lists one outcome per listing, in the order they were sent, always with HTTP status 200; a listing refused for its attribute values carries them in `errors`.
    */
-  async bulkCreate(body: Listing[], options?: RequestOptions): Promise<ListingCreateResult[]> {
+  async bulkCreate(body: ListingInput[], options?: RequestOptions): Promise<ListingCreateResult[]> {
     const response = await this.#caller.call(
       {
         operation: 'bulkCreateListings',
@@ -90,7 +92,7 @@ export class PartnersListings {
    *
    * The response comes with HTTP status 200: check `success`, and read `message` for the reason of a refusal (a missing field, an unknown category, an invalid store reference, a validation error). The exception is an attribute value refused by its attribute: HTTP 422, nothing saved, the refused values in `errors`. An order type that the listing's category or its seller's group does not allow is refused the same way, with the allowed ones in `order_types`. When the marketplace has reached the number of listings it may hold, the listing is refused with HTTP 403 and `error` `listings_cap_reached`. When it has reached the number of sellers it may hold and your vendor account has no listing yet, it is refused the same way with `sellers_cap_reached`.
    */
-  async create(body: Listing, options?: RequestOptions): Promise<ListingCreateResult> {
+  async create(body: ListingInput, options?: RequestOptions): Promise<ListingCreateResult> {
     const response = await this.#caller.call(
       {
         operation: 'addListing',
@@ -229,7 +231,7 @@ export class PartnersListings {
    *
    * When the listing cannot be saved, the response still has HTTP status 200, with `success: false`. Two exceptions answer HTTP 422, with nothing saved: an attribute value refused by its attribute, the refused values in `errors`; a field the listing cannot be saved with (a required attribute left empty, for instance), each one in `errors` with its `field`, `code` and `message`. An order type that the listing's category or its seller's group does not allow is refused the same way, with the allowed ones in `order_types`.
    */
-  async update(id: number, body: Listing, options?: RequestOptions): Promise<ListingsUpdateResult> {
+  async update(id: number, body: ListingInput, options?: RequestOptions): Promise<ListingsUpdateResult> {
     const response = await this.#caller.call(
       {
         operation: 'updateListing',
@@ -381,7 +383,7 @@ export class PartnersStores {
    *
    * Posting a store whose `external_id` already exists UPDATES it. This is what lets you replay your whole store list on a schedule without creating duplicates. `POST /stores/add` is an alias of this endpoint. Only the documented store fields are saved; `opening_hours` and `pickup_hours` each replace that schedule when sent (an empty list clears it) and are left alone when omitted. The store and its hours are saved together or not at all. The response has HTTP status 200 whether the store was saved or refused: check `success`.
    */
-  async create(body: Store, options?: RequestOptions): Promise<StoreWriteResult> {
+  async create(body: StoreInput, options?: RequestOptions): Promise<StoreWriteResult> {
     const response = await this.#caller.call(
       {
         operation: 'addStore',
@@ -460,7 +462,7 @@ export class PartnersStores {
    *
    * Update a store by its `id`, as returned by GET /stores — this is how a store with no `external_id` is completed, including by giving it one. A store that has an `external_id` can also be updated by POSTing it to /stores. `PUT /stores/{id}` behaves the same. Send only the fields you change. The response has HTTP status 200 whether the store was saved or refused: check `success`.
    */
-  async update(id: number, body: Store, options?: RequestOptions): Promise<StoreWriteResult> {
+  async update(id: number, body: StoreInput, options?: RequestOptions): Promise<StoreWriteResult> {
     const response = await this.#caller.call(
       {
         operation: 'editStore',
