@@ -14,11 +14,14 @@ import type {
   Category,
   CheckoutRedirect,
   Collection,
+  CollectionInput,
   CollectionModel,
+  CollectionModelInput,
   CollectionModelResult,
   Event,
   ExternalAccount,
   Listing,
+  ListingInput,
   Metafield,
   Order,
   OrderMessage,
@@ -27,6 +30,7 @@ import type {
   ShippingRates,
   User,
   Variant,
+  VariantInput,
 } from './models.ts';
 import type {
   AddOnsListQuery,
@@ -397,7 +401,7 @@ export class AdminCollectionModels {
    *
    * Creates the model and one collection per value, at the address its handle_pattern gives. An address a page, a route or another collection holds is never taken: the collection gets the first free `-2`, `-3`…, and its change says what held it (`reason`, `wanted`). With dry_run=1, nothing is written: the answer is what would be done.
    */
-  async create(body: CollectionModel, query?: CollectionModelsCreateQuery, options?: RequestOptions): Promise<CollectionModelResult> {
+  async create(body: CollectionModelInput, query?: CollectionModelsCreateQuery, options?: RequestOptions): Promise<CollectionModelResult> {
     const response = await this.#caller.call(
       {
         operation: 'createCollectionModel',
@@ -479,7 +483,7 @@ export class AdminCollectionModels {
    *
    * Changes the fields sent, then brings its collections in step: conditions rewritten, new values' collections created, those of values taken out put offline, those of values put back online. `pivot` is the whole criterion: sent, it replaces the previous one, values in their new order. A model keeps its handle, and once it has collections, its type. With dry_run=1, nothing is written.
    */
-  async update(handle: string, body: CollectionModel, query?: CollectionModelsUpdateQuery, options?: RequestOptions): Promise<CollectionModelResult> {
+  async update(handle: string, body: CollectionModelInput, query?: CollectionModelsUpdateQuery, options?: RequestOptions): Promise<CollectionModelResult> {
     const response = await this.#caller.call(
       {
         operation: 'updateCollectionModel',
@@ -650,7 +654,7 @@ export class AdminCollections {
    *
    * Updates the fields sent, and only those. Besides the integrator's fields (title, metadata, handle), a collection's page can be written: the storefront switch, texts, SEO, indexing and conditions, checked as the back office checks them. A storefront collection always has a name: sent without one, it takes its page_title, and is refused with neither; a collection without a page may have none. A storefront collection never takes an address a page, a route or another collection holds, and one that changes address redirects from the old one. On a collection made by a model, the conditions and the type are its model's and are refused here; every other inherited field takes null for the model's pattern, an empty string for nothing on purpose, or its own value (never an empty name). The image is uploaded through the back office only.
    */
-  async update(handle: string, body: Collection, query?: CollectionsUpdateQuery, options?: RequestOptions): Promise<Collection> {
+  async update(handle: string, body: CollectionInput, query?: CollectionsUpdateQuery, options?: RequestOptions): Promise<Collection> {
     const response = await this.#caller.call(
       {
         operation: 'updateCollection',
@@ -743,7 +747,7 @@ export class AdminListings {
    *
    * Creates several listings in one call. Send a JSON array of listings; each one follows the rules of Create listing. Required fields: `user_id` (the vendor), `title`, `description`, `price` (not zero) and the category (`category_id`, or `category` with an `id` or the `title` of an existing category). Unless you send them, `status` is published and `admin_status` approved, or draft and blocked when `is_online` is 0; `visibility` defaults to both. When you send `status`, the listing is still created as published. Nested fields can be sent with dotted keys, for example `attributes.color`. Each listing is created on its own: one failure does not stop the others. `responses` holds one result per listing, in the order you sent them. The HTTP status is 200 even when some listings failed; a listing refused for its attribute values carries them in `errors`, as Create listing answers them.
    */
-  async bulkCreate(body: Listing[], options?: RequestOptions): Promise<ListingsBulkCreateItem[]> {
+  async bulkCreate(body: ListingInput[], options?: RequestOptions): Promise<ListingsBulkCreateItem[]> {
     const response = await this.#caller.call(
       {
         operation: 'bulkCreateListings',
@@ -762,7 +766,7 @@ export class AdminListings {
    *
    * Creates a listing. Required fields: `user_id` (the vendor), `title`, `description`, `price` (not zero) and the category (`category_id`, or `category` with an `id` or the `title` of an existing category). Unless you send them, `status` is published and `admin_status` approved, or draft and blocked when `is_online` is 0; `visibility` defaults to both. When you send `status`, the listing is still created as published. Nested fields can be sent with dotted keys, for example `attributes.color`. `POST /listings/add` is accepted too. The response has the HTTP status 200 whether or not the listing was created: read `success`. The exception is an attribute value refused by its attribute: HTTP 422, nothing saved, the refused values in `errors`. An order type that the listing's category or its seller's group does not allow is refused the same way, with the allowed ones in `order_types`. When the marketplace has reached the number of listings its offer includes, the listing is refused with HTTP 403 and `error` `listings_cap_reached`, with the plan (`plan`), the cap (`limit`), the listings counted (`used`) and the help article (`help_url`). When it has reached the number of sellers its offer includes, a listing for a vendor who has none yet is refused the same way, with `error` `sellers_cap_reached` and the sellers counted.
    */
-  async create(body: Listing, options?: RequestOptions): Promise<ListingsCreateResult> {
+  async create(body: ListingInput, options?: RequestOptions): Promise<ListingsCreateResult> {
     const response = await this.#caller.call(
       {
         operation: 'addListing',
@@ -978,7 +982,7 @@ export class AdminListings {
    *
    * Changes the fields you send and leaves the others untouched. HTML in `description` is converted to plain text. Sending `images` (or `medias`) replaces all the images of the listing, in the order sent. An image sent back as it was read, as an object with its `id`, is kept as it is instead of being downloaded again, and its `alt` text is updated when the object carries one. Sending `variants` replaces the variants of the listing (see the `variants` field). You can change the order type with `order_type_url_token`. Sending `attributes` changes the attributes sent and keeps the others: a required attribute already filled in need not be sent again. The response has the HTTP status 200 whether or not the update succeeded: read `success`. Two exceptions answer HTTP 422, with nothing saved: an attribute value refused by its attribute, the refused values in `errors`; a field the listing cannot be saved with (a required attribute left empty, for instance), each one in `errors` with its `field`, `code` and `message`. An order type that the listing's category or its seller's group does not allow is refused the same way, with the allowed ones in `order_types`.
    */
-  async update(id: number, body: Listing, options?: RequestOptions): Promise<ListingsUpdateResult> {
+  async update(id: number, body: ListingInput, options?: RequestOptions): Promise<ListingsUpdateResult> {
     const response = await this.#caller.call(
       {
         operation: 'updateListing',
@@ -1687,7 +1691,7 @@ export class AdminVariants {
    *
    * Changes the fields you send and leaves the others untouched. Returns the updated variant.
    */
-  async update(id: number, body: Variant, options?: RequestOptions): Promise<Variant> {
+  async update(id: number, body: VariantInput, options?: RequestOptions): Promise<Variant> {
     const response = await this.#caller.call(
       {
         operation: 'updateVariant',
