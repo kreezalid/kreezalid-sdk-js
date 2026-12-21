@@ -795,8 +795,8 @@ export interface OrderItem {
   qty?: number;
   /** Total amount of the line, after discount. */
   amount?: string | null;
-  /** Total amount of the line before the coupon discount. */
-  base_amount?: number | null;
+  /** Total amount of the line before the coupon discount: the same as `amount` without a coupon. */
+  base_amount?: string | null;
   /** Type of the coupon applied to the line, if any (percentage or fixed amount). */
   coupon_type?: string | null;
   currency?: string;
@@ -818,12 +818,12 @@ export interface OrderItem {
     object?: string;
     id?: number;
     title?: string;
-    qty?: number;
-    unit_weight?: number | null;
-    total_weight?: number | null;
-    unit_price?: number;
+    qty?: string;
+    unit_weight?: string | null;
+    total_weight?: string | null;
+    unit_price?: string;
     price_unit_label?: string | null;
-    amount?: number;
+    amount?: string;
     currency?: string;
   }[] | null;
   /** Add-ons chosen by the customer. `null` when there are none. */
@@ -854,8 +854,8 @@ export interface OrderItem {
 export interface OrderItemAddOn {
   object?: 'AddOn' | 'AdminAddOn';
   title?: string;
-  qty?: number;
-  unit_price?: number;
+  qty?: string;
+  unit_price?: string;
   /** `qty` times `unit_price`. */
   amount?: number;
   currency?: string;

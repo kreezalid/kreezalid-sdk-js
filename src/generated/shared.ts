@@ -62,12 +62,12 @@ export interface ListingTag {
 /** An add-on of an order item. */
 export interface OrderAddOn {
   object?: 'AddOn' | 'AdminAddOn';
-  title?: string | null;
+  title?: string;
   qty?: string;
   unit_price?: string;
   /** `qty` times `unit_price` */
   amount?: number;
-  currency?: string | null;
+  currency?: string;
 }
 
 /** Paging information, added next to the results of a paginated list. Request another page with the `page` query parameter and change the page size with `limit` (at most 100). */
