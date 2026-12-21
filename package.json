@@ -1,6 +1,6 @@
 {
   "name": "@kreezalid/sdk",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "TypeScript client for the Kreezalid Front, Admin and Partners APIs.",
   "license": "MIT",
