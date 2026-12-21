@@ -795,8 +795,8 @@ export interface OrderItem {
   qty?: number;
   /** Total amount of the line, after discount. */
   amount?: string | null;
-  /** Total amount of the line before the coupon discount: the same string as `amount` without a coupon, a number with one. */
-  base_amount?: string | number | null;
+  /** Total amount of the line before the coupon discount: the same as `amount` without a coupon. */
+  base_amount?: string | null;
   /** Type of the coupon applied to the line, if any (percentage or fixed amount). */
   coupon_type?: string | null;
   currency?: string;
@@ -816,15 +816,15 @@ export interface OrderItem {
   /** Variants ordered. `null` when there are none. */
   variants?: {
     object?: string;
-    id?: number | null;
-    title?: string | null;
-    qty?: string | null;
+    id?: number;
+    title?: string;
+    qty?: string;
     unit_weight?: string | null;
     total_weight?: string | null;
-    unit_price?: string | null;
+    unit_price?: string;
     price_unit_label?: string | null;
-    amount?: string | null;
-    currency?: string | null;
+    amount?: string;
+    currency?: string;
   }[] | null;
   /** Add-ons chosen by the customer. `null` when there are none. */
   add_ons?: OrderItemAddOn[] | null;
@@ -853,12 +853,12 @@ export interface OrderItem {
 /** An add-on of an order line. */
 export interface OrderItemAddOn {
   object?: 'AddOn' | 'AdminAddOn';
-  title?: string | null;
+  title?: string;
   qty?: string;
   unit_price?: string;
   /** `qty` times `unit_price`. */
   amount?: number;
-  currency?: string | null;
+  currency?: string;
 }
 
 /** A message of the conversation between the customer and the vendor of an order. */

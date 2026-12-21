@@ -522,8 +522,8 @@ export interface OrderItem {
   admin_add_ons?: OrderAddOn[] | null;
   /** Total amount of the item, after discount */
   amount?: string | null;
-  /** Total amount of the item before the coupon discount: the same string as `amount` without a coupon, a number with one */
-  base_amount?: string | number | null;
+  /** Total amount of the item before the coupon discount: the same as `amount` without a coupon */
+  base_amount?: string | null;
   /** Type of the coupon applied to the item, `null` without a coupon */
   coupon_type?: string | null;
   /** Options chosen for the item, `null` when there are none */
@@ -534,15 +534,15 @@ export interface OrderItem {
   /** Variants ordered, `null` when there are none */
   variants?: {
     object?: string;
-    id?: number | null;
-    title?: string | null;
-    qty?: string | null;
+    id?: number;
+    title?: string;
+    qty?: string;
     unit_weight?: string | null;
     total_weight?: string | null;
-    unit_price?: string | null;
+    unit_price?: string;
     price_unit_label?: string | null;
-    amount?: string | null;
-    currency?: string | null;
+    amount?: string;
+    currency?: string;
   }[] | null;
   currency?: string;
   /** Files delivered with the item, for digital products; `null` when there are none */
