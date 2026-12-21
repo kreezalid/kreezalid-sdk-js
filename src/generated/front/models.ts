@@ -189,6 +189,20 @@ export interface Category {
     title?: string;
     description?: string;
   };
+  /** Whether the marketplace features the category. Sent on a few marketplaces only. */
+  is_featured?: boolean;
+  /** Custom data attached to the category, grouped by namespace then keyed by title; `null` when it has none. Sent on a few marketplaces only. */
+  metafields?: Record<string, Record<string, unknown>> | null;
+  /** The attributes of the category a buyer picks a value of, with their values keyed by option identifier. Sent on a few marketplaces only, when the category has some. */
+  configurable_attributes?: {
+    id?: number;
+    alias?: string;
+    title?: string;
+    input_type?: string;
+    value_type?: string | null;
+    required?: boolean;
+    values?: Record<string, string>;
+  }[];
   /** Sub-categories, each with its own `children`. Their entries carry `object`, `id`, `title`, `slug`, `url`, `product_count`, `child_count`, `image`, `image_alt` and `children`. */
   children?: Category[];
 }
@@ -319,7 +333,7 @@ export interface Listing {
     object?: string;
     id?: number;
     listing_id?: number;
-    price?: number;
+    price?: string;
     description?: string | null;
     title?: string;
   }[] | null;
@@ -356,8 +370,8 @@ export interface Listing {
   external_id?: string | null;
   /** Price ready for display, with currency and price unit. May contain HTML markup. When the price is zero, the free label of the listing type (or `Free`). */
   formatted_price?: string;
-  lat?: number | null;
-  lng?: number | null;
+  lat?: string | null;
+  lng?: string | null;
   location?: string | null;
   /** Logistic category of the listing, used to compute shipping rates. */
   logistic_category?: {
@@ -390,7 +404,7 @@ export interface Listing {
   /** Price before discount. */
   original_price?: string | null;
   /** Price of the listing. When the listing has variants, the lowest variant price. */
-  price?: number | null;
+  price?: string | null;
   /** Title of the price unit (for example `night`), or `null`. */
   price_unit?: string | null;
   /** Price with its currency, or the free label when the price is zero. */
@@ -428,10 +442,10 @@ export interface Listing {
     carrier_alias?: string | null;
     /** Whether the buyer collects the item in person. */
     is_hand_delivery?: boolean;
-    price?: number;
+    price?: string;
     sort_priority?: number;
     /** Price added for each extra item. */
-    step_price?: number;
+    step_price?: string;
     title?: string;
     logistic_category_id?: number | null;
   }[] | null;
@@ -449,8 +463,8 @@ export interface Listing {
   weight_unit?: string | null;
   /** Coordinates of the listing. */
   _geoloc?: {
-    lat?: number | null;
-    lng?: number | null;
+    lat?: string | null;
+    lng?: string | null;
   };
   /** Public profile of the vendor. Present only when the vendor is known. */
   owner?: User;
@@ -571,17 +585,27 @@ export interface ListingVariant {
   /** Your own reference for the variant. */
   external_id?: string | null;
   listing_id?: number;
-  price?: number | null;
+  price?: string | null;
   /** Price unit of the variant, or `null`. */
   price_unit?: Record<string, unknown> | null;
-  /** Stock of the variant. */
-  quantity?: number | null;
+  /** Stock of the variant, with four decimal places. */
+  quantity?: string | null;
   sort_priority?: number | null;
   sku?: string | null;
   title?: string | null;
-  weight?: number | null;
+  weight?: string | null;
   /** Identifier of the listing image shown for this variant. */
   cover_id?: number | null;
+  /** Barcode of the variant (EAN, UPC…). */
+  barcode?: string | null;
+  /** Whether the variant can still be bought once out of stock: `deny` (no, the default) or `continue` (yes). */
+  inventory_policy?: 'deny' | 'continue';
+  /** The variant's value of each of the listing's options, in option order. */
+  options?: string[];
+  /** Identifiers of the option values the variant is made of. */
+  option_value_ids?: number[];
+  /** Whether the variant can be bought now: it has stock left or no stock count, it may be sold out of stock (`inventory_policy` `continue`), or its listing does not count stock. */
+  available?: boolean;
 }
 
 /** An order placed by a customer with one vendor. A checkout with items from several vendors creates one order per vendor. */
@@ -887,8 +911,8 @@ export interface OrderTransaction {
   psp?: string | null;
   /** Identifier of the payment provider configuration of the marketplace. */
   psp_config_id?: number | null;
-  /** Identifier of the member at the payment provider. */
-  psp_id?: string | null;
+  /** Identifier of the payment provider, whose name is `psp`. */
+  psp_id?: number | null;
   /** Identifier of the transaction at the payment provider. */
   psp_transaction_id?: string | null;
   /** Kind of record. */
@@ -1054,8 +1078,8 @@ export interface User {
     /** Handle of the group. */
     alias?: string | null;
   };
-  /** Whether the member's group may publish listings. */
-  can_post_listing?: boolean;
+  /** Whether the member's group may publish listings: `false` without a group, `null` when the group does not say. */
+  can_post_listing?: boolean | null;
   /** Whether the member's group is an onboarding group. */
   is_onboarding?: boolean | null;
   /** Whether the account is active. */
@@ -1112,12 +1136,18 @@ export interface WishlistItem {
     valid_until?: string | null;
     /** First image of the listing. */
     image_cover?: {
+      id?: number;
       listing_id?: number;
       path?: string;
+      /** Same value as `path`. */
+      src?: string;
     } | null;
     category?: {
+      id?: number;
       title?: string;
       slug?: string;
+      /** Path of the category page on the marketplace. */
+      url?: string | null;
     } | null;
     /** Unit the price applies to, such as a night or a day. */
     price_unit?: {
