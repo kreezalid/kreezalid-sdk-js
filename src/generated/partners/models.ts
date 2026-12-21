@@ -1,18 +1,22 @@
 // Generated from partners-api.yaml. Do not edit.
 
-import type { AttributeValueError, Group, ListingTag, Pagination } from '../shared.ts';
+import type {
+  AddOn,
+  AddOnInput,
+  AttributeValueError,
+  Group,
+  ListingTag,
+  OrderAddOn,
+  Pagination,
+  Payout,
+  ShippingRates,
+  Shippings,
+  User,
+  Variant,
+  VariantInput,
+} from '../shared.ts';
 
-export type { AttributeValueError, Group, ListingTag, Pagination };
-
-export interface AddOn {
-  /** AddOn's unique identifier */
-  id?: number;
-  object?: string;
-  listing_id?: number;
-  title?: string;
-  description?: string;
-  price?: string | null;
-}
+export type { AddOn, AddOnInput, AttributeValueError, Group, ListingTag, OrderAddOn, Pagination, Payout, ShippingRates, Shippings, User, Variant, VariantInput };
 
 export interface Category {
   /** Category's unique identifier */
@@ -42,38 +46,63 @@ export interface Listing {
   admin_status?: 'waiting' | 'approved' | 'rejected' | 'blocked';
   /** Values of the listing attributes, keyed by attribute alias (see `GET /listings/attributes`). When writing: For a `select` or `checkbox` attribute, send option identifiers or option titles (several values as an array, or as one string separated by `##`). A title matches an option whatever its case, accents or extra spaces. A value that matches no option is added to the options, or refused, as the attribute's `unknown_option` says (see `GET /listings/attributes`): a refused value refuses the whole listing, with HTTP 422 and nothing saved. Unknown aliases are ignored. An attribute required in the listing's category must have a value when the listing is created or moves to another category; on any other update, only the required attributes sent are checked. A missing value refuses the listing with HTTP 422, code `_required`. */
   attributes?: Record<string, unknown>;
-  category?: Category;
+  /** Category of the listing. */
+  category?: {
+    object?: string;
+    id?: number;
+    parent_id?: number | null;
+    title?: string;
+    slug?: string;
+    url?: string;
+  } | null;
   /** Category's unique identifier */
   category_id?: number;
   city?: string | null;
   country?: string | null;
+  /** URL of the cover image */
   cover?: string | null;
   currency?: string;
-  date_online?: string;
+  /** Date the listing went online */
+  date_online?: string | null;
   description?: string | null;
   external_id?: string | null;
   lat?: string | null;
   lng?: string | null;
   location?: string | null;
   min_qty?: number | null;
-  medias?: string;
+  /** Images attached to the listing, as returned in responses, null when there are none. */
+  medias?: {
+    object?: string;
+    id?: number;
+    alt?: string | null;
+    position?: number;
+    media_type?: string;
+    src?: string;
+  }[] | null;
   /** Order type's unique identifier */
   order_type_id?: number;
   price?: string | null;
-  price_unit?: number | null;
+  /** Title of the price unit, for example per night */
+  price_unit?: string | null;
   price_with_currency?: string;
   /** Quantity available for sale */
   quantity?: number | null;
   quantity_selector?: string | null;
   requires_shipping?: boolean;
+  /** Shipping methods selected for the listing */
   shipping_methods?: {
     id?: number;
-    carrier_alias?: string;
-    price?: string;
-    sort_priority?: number;
-    step_price?: string;
+    object?: string;
+    carrier_alias?: string | null;
+    /** Whether the buyer collects the item from the vendor */
+    is_hand_delivery?: boolean;
+    price?: string | null;
+    sort_priority?: number | null;
+    step_price?: string | null;
     title?: string;
-  }[];
+    /** Logistic category of the listing, whose own rates the price and step price are, or `null` */
+    logistic_category_id?: number | null;
+  }[] | null;
   slug?: string | null;
   state?: string | null;
   /** Public status of the listing. Possible values: draft, published (visible), archived (hidden). */
@@ -82,17 +111,95 @@ export interface Listing {
   store_id?: number | null;
   /** Optional alternative to `store_id`: YOUR OWN code for the store, the `external_id` you gave it. Only usable for a store that has one. Same rules as `store_id`: leave it out to keep the current store, send the code of the store the listing moves to, an empty value cannot take a listing out of its store. Send either `store_id` or `store_external_id`, not both. */
   store_external_id?: string | null;
-  supplier?: User;
+  /** Vendor of the listing. Same value as `owner`, kept for compatibility: read `owner`. */
+  supplier?: User | null;
   /** Supplier's unique identifier */
   supplier_id?: number;
   /** Tags of the listing (the Listing tags app), in the order of the marketplace's list of tags. Read: one object per tag, offline tags included (`online` is false for them: the marketplace has not accepted them yet, and they are not shown on the storefront); an empty array when the app is off. Write: tag identifiers, tag terms, or the objects as read (their `id` is used); a single value on its own is accepted too. A term matches a tag whatever its case or accents, and so does the former term of a renamed tag; a term that matches no tag creates the tag offline, until the marketplace accepts it. An identifier that matches no tag is ignored. On update, sending `tags` replaces all the tags of the listing, and an empty array removes them; omit the field to leave them untouched. */
   tags?: (ListingTag | number | string)[];
   title: string;
   url?: string;
-  variants?: Variant;
+  /** Variants of the listing, null when there are none. */
+  variants?: Variant[] | null;
   /** Defines where the listing is displayed. Possible values: both (visible in catalog and search), catalog (only catalog), search (only search results), none (not visible). */
   visibility?: 'both' | 'catalog' | 'search' | 'none';
   weight?: string | null;
+  /** Add-ons of the listing, null when there are none */
+  add_ons?: AddOn[] | null;
+  /** Address of the listing, grouped */
+  address?: {
+    location?: string | null;
+    city?: string | null;
+    state?: string | null;
+    country?: string | null;
+  };
+  /** Who the listing is shown to: the public space, the pro space, or both */
+  audience?: 'public' | 'pro' | 'both';
+  /** The cancellation terms the vendor set, when the listing's order type lets vendors set them; `null` otherwise */
+  cancellation_policy?: Record<string, unknown> | null;
+  /** Price formatted for display, with its currency and price unit; may contain HTML */
+  formatted_price?: string | null;
+  /** Whether the listing has variants */
+  has_variants?: boolean;
+  /** Logistic category of the listing */
+  logistic_category?: {
+    object?: string;
+    id?: number;
+    title?: string;
+  } | null;
+  /** Videos of the listing, `null` when it has none */
+  media_videos?: {
+    object?: string;
+    id?: number;
+    position?: number | null;
+    media_type?: string;
+    src?: string;
+    embed?: string | null;
+  }[] | null;
+  /** Metafields of the listing, grouped by namespace then by title */
+  metafields?: Record<string, unknown> | null;
+  /** Date of the next availability, for listings that have one */
+  next_date?: string | null;
+  /** The options the variants are made of (size, colour…), with their values; `null` without variants */
+  options?: {
+    name?: string;
+    values?: {
+      id?: number;
+      value?: string;
+      swatch_hex?: string | null;
+    }[];
+  }[] | null;
+  /** Order type of the listing */
+  order_type?: {
+    object?: string;
+    id?: number;
+    title?: string;
+    transaction_type?: string;
+    enable_cart?: boolean;
+  };
+  /** Price before discount */
+  original_price?: string | null;
+  owner?: User;
+  /** Whether the listing is published anonymously: `owner`, `user` and `supplier` are then a stand-in, without id or link */
+  owner_hidden?: boolean;
+  /** The lowest price over the variants in stock, for a "from" price; the listing's price without variants */
+  price_from?: number | null;
+  /** Extra key/value properties of the listing, `null` when it has none */
+  properties?: Record<string, unknown> | null;
+  /** The public space's price of a listing shown at its trade price in the pro space, when higher; `null` everywhere else */
+  public_price?: string | number | null;
+  /** Settings the listing inherits from its order type, such as whether payment, shipping or stock are enabled */
+  settings?: Record<string, unknown>;
+  sku?: string | null;
+  /** Vendor of the listing. Same value as `owner`, kept for compatibility: read `owner`. */
+  user?: User | null;
+  weight_unit?: string | null;
+  /** Shop of the vendor that holds the item. Present only when your marketplace lets vendors manage several shops and the listing is assigned to one. */
+  store?: Record<string, unknown>;
+  /** Estimated environmental impact of the listing. Present only when your marketplace has the Impact app and the listing has an estimate. */
+  impact?: Record<string, unknown>;
+  /** End of validity of the listing, as `YYYY-MM-DD HH:MM:SS`. Present only when set. */
+  valid_until?: string;
 }
 
 /** Outcome of a listing creation. */
@@ -115,38 +222,63 @@ export interface ListingInput {
   admin_status?: 'waiting' | 'approved' | 'rejected' | 'blocked';
   /** Values of the listing attributes, keyed by attribute alias (see `GET /listings/attributes`). When writing: For a `select` or `checkbox` attribute, send option identifiers or option titles (several values as an array, or as one string separated by `##`). A title matches an option whatever its case, accents or extra spaces. A value that matches no option is added to the options, or refused, as the attribute's `unknown_option` says (see `GET /listings/attributes`): a refused value refuses the whole listing, with HTTP 422 and nothing saved. Unknown aliases are ignored. An attribute required in the listing's category must have a value when the listing is created or moves to another category; on any other update, only the required attributes sent are checked. A missing value refuses the listing with HTTP 422, code `_required`. */
   attributes?: Record<string, unknown>;
-  category?: Category;
+  /** Category of the listing. */
+  category?: {
+    object?: string;
+    id?: number;
+    parent_id?: number | null;
+    title?: string;
+    slug?: string;
+    url?: string;
+  } | null;
   /** Category's unique identifier */
   category_id?: number;
   city?: string | null;
   country?: string | null;
+  /** URL of the cover image */
   cover?: string | null;
   currency?: string;
-  date_online?: string;
+  /** Date the listing went online */
+  date_online?: string | null;
   description?: string | null;
   external_id?: string | null;
   lat?: string | number | null;
   lng?: string | number | null;
   location?: string | null;
   min_qty?: number | null;
-  medias?: string;
+  /** Images attached to the listing, as returned in responses, null when there are none. */
+  medias?: {
+    object?: string;
+    id?: number;
+    alt?: string | null;
+    position?: number;
+    media_type?: string;
+    src?: string;
+  }[] | null;
   /** Order type's unique identifier */
   order_type_id?: number;
   price?: string | number | null;
-  price_unit?: number | null;
+  /** Title of the price unit, for example per night */
+  price_unit?: string | null;
   price_with_currency?: string;
   /** Quantity available for sale */
   quantity?: number | null;
   quantity_selector?: string | null;
   requires_shipping?: boolean;
+  /** Shipping methods selected for the listing */
   shipping_methods?: {
     id?: number;
-    carrier_alias?: string;
-    price?: string | number;
-    sort_priority?: number;
-    step_price?: string | number;
+    object?: string;
+    carrier_alias?: string | null;
+    /** Whether the buyer collects the item from the vendor */
+    is_hand_delivery?: boolean;
+    price?: string | number | null;
+    sort_priority?: number | null;
+    step_price?: string | number | null;
     title?: string;
-  }[];
+    /** Logistic category of the listing, whose own rates the price and step price are, or `null` */
+    logistic_category_id?: number | null;
+  }[] | null;
   slug?: string | null;
   state?: string | null;
   /** Public status of the listing. Possible values: draft, published (visible), archived (hidden). */
@@ -155,17 +287,95 @@ export interface ListingInput {
   store_id?: number | null;
   /** Optional alternative to `store_id`: YOUR OWN code for the store, the `external_id` you gave it. Only usable for a store that has one. Same rules as `store_id`: leave it out to keep the current store, send the code of the store the listing moves to, an empty value cannot take a listing out of its store. Send either `store_id` or `store_external_id`, not both. */
   store_external_id?: string | null;
-  supplier?: User;
+  /** Vendor of the listing. Same value as `owner`, kept for compatibility: read `owner`. */
+  supplier?: User | null;
   /** Supplier's unique identifier */
   supplier_id?: number;
   /** Tags of the listing (the Listing tags app), in the order of the marketplace's list of tags. Read: one object per tag, offline tags included (`online` is false for them: the marketplace has not accepted them yet, and they are not shown on the storefront); an empty array when the app is off. Write: tag identifiers, tag terms, or the objects as read (their `id` is used); a single value on its own is accepted too. A term matches a tag whatever its case or accents, and so does the former term of a renamed tag; a term that matches no tag creates the tag offline, until the marketplace accepts it. An identifier that matches no tag is ignored. On update, sending `tags` replaces all the tags of the listing, and an empty array removes them; omit the field to leave them untouched. */
   tags?: (ListingTag | number | string)[];
   title: string;
   url?: string;
-  variants?: VariantInput;
+  /** Variants of the listing, null when there are none. */
+  variants?: VariantInput[] | null;
   /** Defines where the listing is displayed. Possible values: both (visible in catalog and search), catalog (only catalog), search (only search results), none (not visible). */
   visibility?: 'both' | 'catalog' | 'search' | 'none';
   weight?: string | number | null;
+  /** Add-ons of the listing, null when there are none */
+  add_ons?: AddOnInput[] | null;
+  /** Address of the listing, grouped */
+  address?: {
+    location?: string | null;
+    city?: string | null;
+    state?: string | null;
+    country?: string | null;
+  };
+  /** Who the listing is shown to: the public space, the pro space, or both */
+  audience?: 'public' | 'pro' | 'both';
+  /** The cancellation terms the vendor set, when the listing's order type lets vendors set them; `null` otherwise */
+  cancellation_policy?: Record<string, unknown> | null;
+  /** Price formatted for display, with its currency and price unit; may contain HTML */
+  formatted_price?: string | null;
+  /** Whether the listing has variants */
+  has_variants?: boolean;
+  /** Logistic category of the listing */
+  logistic_category?: {
+    object?: string;
+    id?: number;
+    title?: string;
+  } | null;
+  /** Videos of the listing, `null` when it has none */
+  media_videos?: {
+    object?: string;
+    id?: number;
+    position?: number | null;
+    media_type?: string;
+    src?: string;
+    embed?: string | null;
+  }[] | null;
+  /** Metafields of the listing, grouped by namespace then by title */
+  metafields?: Record<string, unknown> | null;
+  /** Date of the next availability, for listings that have one */
+  next_date?: string | null;
+  /** The options the variants are made of (size, colour…), with their values; `null` without variants */
+  options?: {
+    name?: string;
+    values?: {
+      id?: number;
+      value?: string;
+      swatch_hex?: string | null;
+    }[];
+  }[] | null;
+  /** Order type of the listing */
+  order_type?: {
+    object?: string;
+    id?: number;
+    title?: string;
+    transaction_type?: string;
+    enable_cart?: boolean;
+  };
+  /** Price before discount */
+  original_price?: string | number | null;
+  owner?: User;
+  /** Whether the listing is published anonymously: `owner`, `user` and `supplier` are then a stand-in, without id or link */
+  owner_hidden?: boolean;
+  /** The lowest price over the variants in stock, for a "from" price; the listing's price without variants */
+  price_from?: number | null;
+  /** Extra key/value properties of the listing, `null` when it has none */
+  properties?: Record<string, unknown> | null;
+  /** The public space's price of a listing shown at its trade price in the pro space, when higher; `null` everywhere else */
+  public_price?: string | number | number | null;
+  /** Settings the listing inherits from its order type, such as whether payment, shipping or stock are enabled */
+  settings?: Record<string, unknown>;
+  sku?: string | null;
+  /** Vendor of the listing. Same value as `owner`, kept for compatibility: read `owner`. */
+  user?: User | null;
+  weight_unit?: string | null;
+  /** Shop of the vendor that holds the item. Present only when your marketplace lets vendors manage several shops and the listing is assigned to one. */
+  store?: Record<string, unknown>;
+  /** Estimated environmental impact of the listing. Present only when your marketplace has the Impact app and the listing has an estimate. */
+  impact?: Record<string, unknown>;
+  /** End of validity of the listing, as `YYYY-MM-DD HH:MM:SS`. Present only when set. */
+  valid_until?: string;
 }
 
 export interface Metafield {
@@ -175,10 +385,12 @@ export interface Metafield {
   value_type?: string;
 }
 
+/** A customer's purchase from one vendor. */
 export interface Order {
   /** Order's unique identifier */
   id?: number;
   object?: string;
+  /** Same value as `order_number` */
   number?: string;
   order_number?: string;
   /** Total amount of the order */
@@ -186,88 +398,41 @@ export interface Order {
   currency?: string;
   /** Total amount formatted with its currency */
   amount_with_currency?: string;
-  status?: string;
-  refusal_reason?: string;
-  supplier?: User;
-  customer?: User;
-  checkout_message?: string;
-  customer_url?: string;
-  supplier_url?: string;
-  checkout_at?: string;
-  /** When the order is cancelled unless you accept it, as a Unix timestamp. Only present while the order is `new` and has an acceptance deadline. */
+  /** Amount due to the vendor */
+  net_supplier_amount?: number | null;
+  /** Amount of the order when the customer checked out, before any change */
+  original_checkout_amount?: string | null;
+  status?: 'draft' | 'pending' | 'new' | 'accepted' | 'service_provided' | 'shipped' | 'customer_confirmed' | 'supplier_confirmed' | 'declined' | 'completed' | 'failed' | 'canceled';
+  refusal_reason?: string | null;
+  /** Whether some items of the order were declined */
+  has_declined_items?: boolean;
+  /** The vendor; only the vendor's identifier when the account no longer exists */
+  supplier?: User | number;
+  /** The customer; only the customer's identifier when the account no longer exists */
+  customer?: User | number;
+  /** Message the customer left at checkout */
+  checkout_message?: string | null;
+  /** Link to the order on the customer's side of the marketplace, `null` without a token */
+  customer_url?: string | null;
+  /** Link to the order on the vendor's side of the marketplace, `null` without a token */
+  supplier_url?: string | null;
+  /** Checkout date, as a Unix timestamp; null when the checkout did not complete */
+  checkout_at?: number | null;
+  /** When the order is cancelled unless the vendor accepts it, as a Unix timestamp. Only present while the order is `new` and has an acceptance deadline. */
   acceptance_deadline?: number;
-  fulfillment_status?: 'started' | 'scheduled' | 'prepared' | 'shipped' | 'in_transit' | 'available' | 'delivered' | 'executed' | 'canceled' | 'error';
-  shippings?: Shippings;
-  shipping_fees_destination?: 'platform' | 'supplier';
-  payout?: Payout;
-  smart_fees?: SmartFees[];
-  order_items?: OrderItem[];
-}
-
-export interface OrderItem {
-  object?: string;
-  /** Order item's unique identifier */
-  id?: number;
-  add_ons?: unknown[];
-  /** Total amount of the item */
-  amount?: string;
-  configurable_options?: unknown[];
-  currency?: string;
-  downloadable_assets?: unknown[];
-  listing?: Listing;
-  listing_id?: number;
-  listing_image?: string;
-  listing_sku?: string;
-  listing_title?: string;
-  listing_unit_price?: string;
-  /** Unit price charged for this item when it differs from the listing's */
-  custom_unit_price?: string | null;
-  listing_weight?: string;
-  qty?: number;
-  token?: string;
-  properties?: unknown[];
-}
-
-export interface Payout {
-  /** The payout status depends on the payment provider of the marketplace */
-  status?: string;
-  /** Amount paid out to the vendor */
-  amount?: string | null;
-  /** Three-letter ISO 4217 currency code, in lowercase */
-  currency_code?: string;
-  /** The payout has been requested from the payment provider */
-  requested_at?: string;
-  /** The payout has been submitted to the bank by the payment provider */
-  completed_at?: string | null;
-  /** Date of arrival of the funds in the bank account */
-  arrival_date?: string | null;
-}
-
-export interface ShippingRates {
-  /** Shipping rate's unique identifier */
-  id?: number;
-  price?: string;
-  step_price?: string;
-  always_selected?: boolean;
-  title?: string;
-  tracking_number?: string | null;
-  tracking_url?: string | null;
-}
-
-export interface Shippings {
-  id?: number;
-  amount?: string;
-  carrier?: string;
-  title?: string;
-  tracking_number?: string;
-  tracking_url?: string;
-  address?: {
+  /** Code the customer gives the vendor on a hand delivery */
+  hand_delivery_code?: string | null;
+  requires_shipping?: boolean;
+  /** Whether the funds were captured at checkout (true), or only authorized then, to be captured later (false) */
+  psp_capture_funds_at_checkout?: boolean;
+  /** Billing address; an empty array when the order has none */
+  billing_address?: {
     id?: number;
     object?: string;
     city?: string;
     country?: string;
     mobile?: string;
-    /** First name and last name */
+    /** Last name and first name */
     name?: string;
     phone?: string;
     postcode?: string;
@@ -275,6 +440,150 @@ export interface Shippings {
     street?: string;
     street_option?: string;
   };
+  /** The order's metafields, grouped by namespace then keyed by title: `{"namespace": {"title": "value"}}`; `null` when it has none */
+  metafields?: Record<string, Record<string, unknown>> | null;
+  /** The shop the order is collected from, when all its items come from one shop. Absent otherwise. */
+  store?: Record<string, unknown>;
+  /** Where the delivery stands, `null` until the vendor sets it */
+  fulfillment_status?: 'started' | 'scheduled' | 'prepared' | 'shipped' | 'in_transit' | 'available' | 'delivered' | 'executed' | 'canceled' | 'error' | null;
+  shippings?: Shippings;
+  /** Who receives the shipping fees; empty when the order does not require shipping */
+  shipping_fees_destination?: 'platform' | 'supplier' | '';
+  payout?: Payout;
+  /** Fees applied to the order. Absent when there are none. */
+  smart_fees?: SmartFees[];
+  /** The items of the order. Absent when it has none. */
+  order_items?: OrderItem[];
+  /** Cancellation policy of a booking, and what cancelling now gives back. `null` when the order type of the order has no cancellation policies. */
+  cancellation?: {
+    /** Whether the listing has its own cancellation policy. Without one, the customer is refunded in full. */
+    set?: boolean;
+    /** Whether cancelling after the vendor confirmed the booking still refunds the customer, under `free_days` and `retention_percent`. `false`: nothing is refunded once confirmed. */
+    accepted?: boolean | null;
+    /** Days before the start of the rental until which cancelling is free. */
+    free_days?: number | null;
+    /** Share of the rental price the vendor keeps after the free period, in percent. */
+    retention_percent?: number | null;
+    /** Handling fee the marketplace keeps on any cancellation, in percent. `0` when there is none. */
+    handling_fee_percent?: number;
+    /** Minimum of the handling fee. `0` when there is none. */
+    handling_fee_min?: number;
+    /** The policy, one sentence per item, in the customer's language. */
+    sentences?: string[];
+    /** `sentences` joined in one paragraph. */
+    summary?: string;
+    /** Amount refunded: what cancelling now would give back, or what was given back once the booking is canceled. */
+    refund?: number | null;
+    /** `refund` formatted with its currency. */
+    refund_text?: string;
+    /** Rule that decides the refund. */
+    rule?: string | null;
+    /** `rule` in the customer's words. */
+    rule_label?: string;
+    /** Handling fee this cancellation keeps. */
+    handling_fee?: number;
+    /** `handling_fee` formatted with its currency. Only present when there is a fee. */
+    handling_fee_text?: string;
+    /** Last day to cancel free of charge. */
+    free_until?: string;
+    /** `free_until` formatted for display. */
+    free_until_text?: string;
+    /** How a canceled booking was split. */
+    breakdown?: {
+      /** What the customer paid for the booking. */
+      paid?: number;
+      /** What went back to the customer. */
+      refunded?: number;
+      /** What the vendor keeps of the rental price, fees included. */
+      retained?: number;
+      /** What the marketplace keeps for handling the cancellation. */
+      handling_fee?: number;
+      /** What the marketplace keeps as its commission. */
+      commission?: number;
+      /** What reaches the vendor. */
+      seller_receives?: number;
+      /** Rule that decided the split. */
+      rule?: string | null;
+    } | null;
+    /** Handling fee held back on the vendor's next payout when the vendor canceled. */
+    owner_charge?: number;
+    /** `owner_charge` formatted with its currency. */
+    owner_charge_text?: string;
+  } | null;
+}
+
+export interface OrderItem {
+  object?: string;
+  /** Order item's unique identifier */
+  id?: number;
+  /** Add-ons chosen by the customer, `null` when there are none */
+  add_ons?: OrderAddOn[] | null;
+  /** Add-ons set by the marketplace, `null` when there are none */
+  admin_add_ons?: OrderAddOn[] | null;
+  /** Total amount of the item, after discount */
+  amount?: string | null;
+  /** Total amount of the item before the coupon discount: the same string as `amount` without a coupon, a number with one */
+  base_amount?: string | number | null;
+  /** Type of the coupon applied to the item, `null` without a coupon */
+  coupon_type?: string | null;
+  /** Options chosen for the item, `null` when there are none */
+  options?: {
+    name?: string;
+    value?: string;
+  }[] | null;
+  /** Variants ordered, `null` when there are none */
+  variants?: {
+    object?: string;
+    id?: number | null;
+    title?: string | null;
+    qty?: string | null;
+    unit_weight?: string | null;
+    total_weight?: string | null;
+    unit_price?: string | null;
+    price_unit_label?: string | null;
+    amount?: string | null;
+    currency?: string | null;
+  }[] | null;
+  currency?: string;
+  /** Files delivered with the item, for digital products; `null` when there are none */
+  downloadable_assets?: {
+    object?: string;
+    /** File name */
+    title?: string;
+    version?: string | null;
+    download_url?: string;
+    file_size?: number | null;
+    file_type?: string | null;
+  }[] | null;
+  /** The listing, without its `supplier`; `null` when the listing is no longer available */
+  listing?: Listing | null;
+  /** Identifier of the listing, `null` once it is deleted */
+  listing_id?: number | null;
+  /** Cover image of the listing */
+  listing_image?: string | null;
+  listing_sku?: string | null;
+  listing_title?: string | null;
+  listing_unit_price?: string | null;
+  /** Unit price charged for this item when it differs from the listing's */
+  custom_unit_price?: string | null;
+  listing_weight?: string | null;
+  qty?: number;
+  /** Unique key of the item */
+  token?: string | null;
+  /** Custom properties of the item, `null` when it has none */
+  properties?: Record<string, unknown> | null;
+  /** Status of the item; `new` until the vendor handles it */
+  status?: string;
+  /** Why the vendor declined the item */
+  refusal_reason?: string | null;
+  /** Start of the booking. Present only for bookings. */
+  start_datetime?: string;
+  /** What `start_datetime` holds. Present only when set. */
+  start_datetime_format?: 'date' | 'time' | 'datetime';
+  /** End of the booking. Present only for bookings. */
+  end_datetime?: string;
+  /** What `end_datetime` holds. Present only when set. */
+  end_datetime_format?: 'date' | 'time' | 'datetime';
 }
 
 export interface SmartFees {
@@ -416,76 +725,4 @@ export interface StoreWriteResult {
   message?: string;
   /** The store as it now stands, or an empty array when nothing was saved. */
   content?: Store | unknown[];
-}
-
-export interface User {
-  /** User's unique identifier */
-  id?: number;
-  object?: string;
-  account_type?: 'individual' | 'company' | 'non-profit';
-  external_id?: string | null;
-  address_city?: string;
-  address_country?: string;
-  address_line1?: string | null;
-  address_line2?: string | null;
-  address_state?: string | null;
-  address_zipcode?: string | null;
-  attributes?: unknown[] | null;
-  /** Absolute URL of the profile image */
-  avatar?: string | null;
-  /** Company or organization name */
-  business_name?: string | null;
-  can_post_listing?: boolean;
-  created?: string;
-  email: string;
-  first_name?: string | null;
-  group?: Group[];
-  last_name?: string;
-  locale?: string | null;
-  /** Average note based on reviews */
-  note?: number;
-  phone_country_number?: string | null;
-  phone_number?: string | null;
-  profile_url?: string;
-  public_name?: string;
-  /** Account status. Possible values are "enabled2" or "disabled" */
-  status?: 'enabled' | 'disabled';
-  store_id?: number | null;
-  review_count?: number;
-  timezone?: string;
-  username?: string | null;
-}
-
-export interface Variant {
-  /** Variant's unique identifier */
-  id?: number;
-  object?: string;
-  external_id?: string | null;
-  listing_id?: number;
-  price?: string | null;
-  price_unit?: number | null;
-  /** The quantity of the variant that is available for sale, with four decimal places */
-  quantity?: string | null;
-  /** Sorts the variants with the lowest number first. Negative numbers are allowed. */
-  sort_priority?: number | null;
-  sku?: string | null;
-  title: string;
-  weight?: string | null;
-}
-
-export interface VariantInput {
-  /** Variant's unique identifier */
-  id?: number;
-  object?: string;
-  external_id?: string | null;
-  listing_id?: number;
-  price?: string | number | null;
-  price_unit?: number | null;
-  /** The quantity of the variant that is available for sale, with four decimal places */
-  quantity?: string | number | null;
-  /** Sorts the variants with the lowest number first. Negative numbers are allowed. */
-  sort_priority?: number | null;
-  sku?: string | null;
-  title: string;
-  weight?: string | number | null;
 }

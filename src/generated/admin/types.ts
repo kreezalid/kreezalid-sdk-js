@@ -281,7 +281,7 @@ export interface ListingsListAttributesItem {
   /** Possible values, for select and checkbox attributes */
   options?: {
     id?: number;
-    alias?: string;
+    alias?: string | null;
     title?: string;
     attribute_id?: number;
   }[];
@@ -316,8 +316,8 @@ export interface ListingsListOrderTypesQuery {
 }
 
 export interface ListingsListOrderTypesItem {
-  /** Token identifying the order type */
-  url_token?: string;
+  /** Token identifying the order type, `null` when it has none */
+  url_token?: string | null;
   title?: string;
   transaction_type?: string;
   /** Always null in this list */
