@@ -395,7 +395,7 @@ export class FrontCarts {
   /**
    * List the signed-in member's carts
    *
-   * Returns every cart the signed-in member owns, whatever its state (closed carts included), without its content. To get a cart's orders, items and amounts, call GET /carts/{url_key}. The list is not paginated.
+   * Returns every cart the signed-in member owns, whatever its state (closed carts included), without its content. A cart that has no key yet, which no route can open, is left out. To get a cart's orders, items and amounts, call GET /carts/{url_key}. The list is not paginated.
    */
   async list(options?: RequestOptions): Promise<CartsListItem[]> {
     const response = await this.#caller.call(
